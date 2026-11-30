@@ -36,8 +36,10 @@ if [ ! -f "$CONF/env" ]; then
   # La consola de Hetzner cambia algunos símbolos al pegar (el guion bajo sale como guion).
   # Por eso se admite la clave en hexadecimal (solo 0-9 y a-f) y aquí se convierte.
   dehex() { local v; v="$(printf '%s' "$1" | tr -d ' \r\n')"; if printf '%s' "$v" | grep -Eq '^([0-9a-fA-F]{2}){30,}$'; then printf "$(printf '%s' "$v" | sed 's/../\\x&/g')" | tr -d ' \r\n'; else printf '%s' "$v"; fi; }
+  diag() { local v; v="$(printf '%s' "$1" | tr -d ' \r\n')"; printf '    (%s: %s caracteres, empieza por %s, %s)\n' "$2" "${#v}" "${v:0:4}" "$(printf '%s' "$v" | grep -Eq '^[0-9a-fA-F]+$' && echo 'solo hexadecimal' || echo 'no es hexadecimal')"; }
+  diag "$ANTH" "Anthropic"; diag "$SUPK" "Supabase"
   ANTH="$(dehex "$ANTH")"; SUPK="$(dehex "$SUPK")"
-  case "$ANTH" in sk-ant-*) ;; *) fail "La clave de Anthropic no empieza por sk-ant-" ;; esac
+  case "$ANTH" in sk-ant-*) ;; *) fail "La clave de Anthropic no empieza por sk-ant- (tras convertirla empieza por ${ANTH:0:4})" ;; esac
   [ "${#SUPK}" -gt 40 ] || fail "La clave de Supabase parece incompleta"
   umask 077
   printf 'ANTHROPIC_API_KEY=%s\nSUPABASE_URL=%s\nSUPABASE_SERVICE_KEY=%s\n' "$ANTH" "$SUPABASE_URL" "$SUPK" > "$CONF/env"
