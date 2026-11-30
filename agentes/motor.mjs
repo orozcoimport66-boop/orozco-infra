@@ -69,6 +69,12 @@ function catalogo(agenteId, ejecucionId) {
       { titulo: z.string().describe('Qué falla, en una línea'), detalle: z.string().describe('Qué has visto, con datos, desde cuándo y cómo comprobarlo') },
       async (a) => { try { return texto(await rpc('agentes_avisar_fallo_tecnico', { p_agente: agenteId, p_titulo: a.titulo, p_detalle: a.detalle, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
     ),
+    escribir_a_persona: tool(
+      'escribir_a_persona',
+      'Escribe a una persona del equipo (solo a las que tu ficha permite, p. ej. Fran). Le llega por Slack mencionándole y, si contesta en el hilo, su respuesta te llega a ti. Úsalo para propuestas o preguntas concretas que necesitan a esa persona, no para resúmenes que ya van en tu respuesta final. Como mucho 5 al día.',
+      { persona: z.string().describe('Nombre de la persona: Fran o Javi'), asunto: z.string().describe('Una línea'), texto: z.string().describe('Mensaje corto, con los datos y qué necesitas de él') },
+      async (a) => { try { return texto(await rpc('agentes_escribir_a_persona', { p_agente: agenteId, p_persona: a.persona, p_asunto: a.asunto, p_texto: a.texto, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
     responder_mensaje: tool(
       'responder_mensaje',
       'Responde a un mensaje de tu bandeja por su id (de otro agente o de una persona). Úsalo para contestar a cada petición que recibas: con el resultado, o explicando por qué no puedes hacerla. Se publica en Slack, en el hilo de esa conversación.',
@@ -113,6 +119,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   if (equipo.some((c) => c.direccion === 'sale' && c.activo)) nombres.add('enviar_mensaje');
   if (bandeja.length) nombres.add('responder_mensaje');
   nombres.add('avisar_fallo_tecnico');
+  if ((p.personas || []).length) nombres.add('escribir_a_persona');
   const p = ficha.permisos || {};
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
