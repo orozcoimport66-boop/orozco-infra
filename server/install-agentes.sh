@@ -58,8 +58,7 @@ if [ ! -f "$CONF/env" ]; then
   unset JSON
   case "$ANTH" in sk-ant-*) ;; *) fail "La clave de Anthropic no empieza por sk-ant- (empieza por ${ANTH:0:4}). Vuelve a ejecutar el script." ;; esac
   [ "${#SUPK}" -gt 40 ] || fail "La clave de Supabase parece incompleta. Vuelve a ejecutar el script."
-  umask 077
-  printf 'ANTHROPIC_API_KEY=%s\nSUPABASE_URL=%s\nSUPABASE_SERVICE_KEY=%s\n' "$ANTH" "$SUPABASE_URL" "$SUPK" > "$CONF/env"
+  ( umask 077; printf 'ANTHROPIC_API_KEY=%s\nSUPABASE_URL=%s\nSUPABASE_SERVICE_KEY=%s\n' "$ANTH" "$SUPABASE_URL" "$SUPK" > "$CONF/env" )
   unset ANTH SUPK
   ok "Claves recibidas y borradas de Supabase"
 fi
@@ -77,6 +76,7 @@ cp "$SRC/orozco-agentes.service" /etc/systemd/system/orozco-agentes.service
 rm -rf "$TMP"
 ( cd "$APP" && npm ci --omit=dev --no-audit --no-fund --loglevel=error )
 chown -R root:root "$APP"
+chmod -R u=rwX,go=rX "$APP"   # el servicio corre como 'agentes' y tiene que poder leer el código
 ok "Código en $APP"
 
 log "5/6 Comprobando las claves"
