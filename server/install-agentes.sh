@@ -29,10 +29,14 @@ ok "agentes solo puede escribir en $DATA"
 log "3/6 Claves"
 if [ ! -f "$CONF/env" ]; then
   [ -r /dev/tty ] || fail "Ejecuta el script desde una terminal para poder escribir las claves"
-  printf '    Pega la clave de la API de Anthropic (motor-agentes-orozco) y pulsa Enter: '
+  printf '    Pega la clave de la API de Anthropic (normal o en hexadecimal) y pulsa Enter: '
   read -rs ANTH </dev/tty; echo
-  printf '    Pega la clave secreta de Supabase (service_role o sb_secret_...) y pulsa Enter: '
+  printf '    Pega la clave secreta de Supabase (normal o en hexadecimal) y pulsa Enter: '
   read -rs SUPK </dev/tty; echo
+  # La consola de Hetzner cambia algunos símbolos al pegar (el guion bajo sale como guion).
+  # Por eso se admite la clave en hexadecimal (solo 0-9 y a-f) y aquí se convierte.
+  dehex() { local v; v="$(printf '%s' "$1" | tr -d ' \r\n')"; if printf '%s' "$v" | grep -Eq '^([0-9a-fA-F]{2}){30,}$'; then printf "$(printf '%s' "$v" | sed 's/../\\x&/g')" | tr -d ' \r\n'; else printf '%s' "$v"; fi; }
+  ANTH="$(dehex "$ANTH")"; SUPK="$(dehex "$SUPK")"
   case "$ANTH" in sk-ant-*) ;; *) fail "La clave de Anthropic no empieza por sk-ant-" ;; esac
   [ "${#SUPK}" -gt 40 ] || fail "La clave de Supabase parece incompleta"
   umask 077
