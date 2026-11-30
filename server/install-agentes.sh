@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Instala o actualiza el motor de agentes (Claude) en el servidor.
 # Uso (root): curl -fsSL https://raw.githubusercontent.com/orozcoimport66-boop/orozco-infra/<commit>/server/install-agentes.sh | bash -s <commit>
-# La primera vez pide dos claves (no se ven al escribirlas) y las guarda en /etc/orozco-agentes/env (solo root y el servicio).
+# La primera vez recoge las claves con un código de un solo uso (Javi las pega en el editor SQL de Supabase)
+# y las guarda en /etc/orozco-agentes/env (solo root y el servicio).
 set -euo pipefail
 REPO="orozcoimport66-boop/orozco-infra"
 REF="${1:-${REF:-main}}"
@@ -28,22 +29,39 @@ ok "agentes solo puede escribir en $DATA"
 
 log "3/6 Claves"
 if [ ! -f "$CONF/env" ]; then
-  [ -r /dev/tty ] || fail "Ejecuta el script desde una terminal para poder escribir las claves"
-  printf '    Pega la clave de la API de Anthropic (normal o en hexadecimal) y pulsa Enter: '
-  read -rs ANTH </dev/tty; echo
-  printf '    Pega la clave secreta de Supabase (normal o en hexadecimal) y pulsa Enter: '
-  read -rs SUPK </dev/tty; echo
-  # La consola de Hetzner cambia algunos símbolos al pegar (el guion bajo sale como guion).
-  # Por eso se admite la clave en hexadecimal (solo 0-9 y a-f) y aquí se convierte.
-  dehex() { local v; v="$(printf '%s' "$1" | tr -d ' \r\n')"; if printf '%s' "$v" | grep -Eq '^([0-9a-fA-F]{2}){30,}$'; then printf "$(printf '%s' "$v" | sed 's/../\\x&/g')" | tr -d ' \r\n'; else printf '%s' "$v"; fi; }
-  diag() { local v; v="$(printf '%s' "$1" | tr -d ' \r\n')"; printf '    (%s: %s caracteres, empieza por %s, %s)\n' "$2" "${#v}" "${v:0:4}" "$(printf '%s' "$v" | grep -Eq '^[0-9a-fA-F]+$' && echo 'solo hexadecimal' || echo 'no es hexadecimal')"; }
-  diag "$ANTH" "Anthropic"; diag "$SUPK" "Supabase"
-  ANTH="$(dehex "$ANTH")"; SUPK="$(dehex "$SUPK")"
-  case "$ANTH" in sk-ant-*) ;; *) fail "La clave de Anthropic no empieza por sk-ant- (tras convertirla empieza por ${ANTH:0:4})" ;; esac
-  [ "${#SUPK}" -gt 40 ] || fail "La clave de Supabase parece incompleta"
+  # La consola de Hetzner cambia símbolos al pegar, así que las claves no se teclean aquí:
+  # se pegan en el editor SQL de Supabase (en el navegador) junto a un código de un solo uso
+  # y el instalador las recoge con ese código. La fila se borra al recogerla y caduca a los 30 minutos.
+  [ -r /dev/tty ] || fail "Ejecuta el script desde una terminal"
+  CODIGO=""
+  while [ "${#CODIGO}" -lt 10 ]; do
+    c="$(head -c 64 /dev/urandom | LC_ALL=C tr -dc 'abcdefghjkmnpqrstuvwxyz23456789' | head -c 1)"
+    [ -n "$c" ] && [ "$c" != "${CODIGO: -1}" ] && CODIGO="$CODIGO$c"
+  done
+  PUB="sb_publishable_Npr_iJetGNfb2xLgPQ0lCw_CPpRRRNk"   # clave pública del panel, no da acceso a datos
+  printf '\n    Las claves NO se pegan aquí. Abre Supabase > SQL Editor en el navegador, pega esto,\n'
+  printf '    sustituye los dos textos en mayúsculas por las claves y pulsa Run:\n\n'
+  printf "\033[1;33m    insert into agentes_entrega_claves (codigo, anthropic, supabase) values ('%s', 'CLAVE_ANTHROPIC', 'CLAVE_SUPABASE')\033[0m\n\n" "$CODIGO"
+  printf '    Código: \033[1;33m%s\033[0m (caduca en 30 minutos)\n' "$CODIGO"
+  JSON=""
+  for intento in 1 2 3 4 5; do
+    printf '    Cuando lo hayas ejecutado en Supabase, pulsa Enter aquí: '
+    read -r _ </dev/tty
+    JSON="$(curl -fsS -X POST -H "apikey: $PUB" -H "Content-Type: application/json" -d "{\"p_codigo\":\"$CODIGO\"}" "$SUPABASE_URL/rest/v1/rpc/agentes_recoger_claves" || true)"
+    [ -n "$JSON" ] && [ "$JSON" != "null" ] && break
+    printf '    \033[1;31mTodavía no encuentro las claves con el código %s. Revisa que el insert se ejecutó bien.\033[0m\n' "$CODIGO"
+    JSON=""
+  done
+  [ -n "$JSON" ] || fail "No he recibido las claves"
+  ANTH="$(printf '%s' "$JSON" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>process.stdout.write(JSON.parse(d).anthropic||""))')"
+  SUPK="$(printf '%s' "$JSON" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>process.stdout.write(JSON.parse(d).supabase||""))')"
+  unset JSON
+  case "$ANTH" in sk-ant-*) ;; *) fail "La clave de Anthropic no empieza por sk-ant- (empieza por ${ANTH:0:4}). Vuelve a ejecutar el script." ;; esac
+  [ "${#SUPK}" -gt 40 ] || fail "La clave de Supabase parece incompleta. Vuelve a ejecutar el script."
   umask 077
   printf 'ANTHROPIC_API_KEY=%s\nSUPABASE_URL=%s\nSUPABASE_SERVICE_KEY=%s\n' "$ANTH" "$SUPABASE_URL" "$SUPK" > "$CONF/env"
   unset ANTH SUPK
+  ok "Claves recibidas y borradas de Supabase"
 fi
 chown root:agentes "$CONF/env"; chmod 640 "$CONF/env"; chmod 750 "$CONF"; chown root:agentes "$CONF"
 ok "Claves en $CONF/env (no se muestran)"
