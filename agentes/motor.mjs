@@ -49,39 +49,41 @@ const rpc = (nombre, args) => supa(`rpc/${nombre}`, { method: 'POST', body: args
 const texto = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t) }] });
 const fallo = (e) => ({ content: [{ type: 'text', text: `ERROR: ${e.message || e}` }], isError: true });
 
-const CATALOGO = {
-  consulta_sql: tool(
-    'consulta_sql',
-    'Consulta de SOLO LECTURA a la base de datos de Orozco Import (Supabase, esquema public). Una sola sentencia SELECT o WITH, sin punto y coma. Devuelve como mucho 500 filas en JSON. Fechas en Europe/Madrid con (columna at time zone \'Europe/Madrid\').',
-    { sql: z.string().describe('La consulta SELECT') },
-    async ({ sql }) => { try { return texto(await rpc('agentes_sql_lectura', { q: sql })); } catch (e) { return fallo(e); } },
-  ),
-  guardar_revision_semanal: tool(
-    'guardar_revision_semanal',
-    'Guarda tu informe semanal en revisiones_semanales para la semana indicada (el lunes de la semana analizada). Si ya guardaste antes un bloque tuyo esa semana, lo sustituye. No toca lo que hayan escrito otros.',
-    {
-      semana: z.string().describe('Lunes de la semana analizada, AAAA-MM-DD'),
-      resumen: z.string(),
-      preocupa: z.string(),
-      propuestas: z.string(),
-      pendientes: z.string(),
-    },
-    async (a) => {
-      try {
-        const id = await rpc('agentes_guardar_revision', { p_semana: a.semana, p_resumen: a.resumen, p_preocupa: a.preocupa, p_propuestas: a.propuestas, p_pendientes: a.pendientes });
-        return texto(`Guardado en revisiones_semanales, fila ${id}`);
-      } catch (e) { return fallo(e); }
-    },
-  ),
-};
+// Las herramientas se crean para cada agente: la base de datos comprueba sus permisos con su id.
+function catalogo(agenteId) {
+  return {
+    consulta_sql: tool(
+      'consulta_sql',
+      'Consulta de SOLO LECTURA a la base de datos de Orozco Import (Supabase, esquema public). Una sola sentencia SELECT o WITH, sin punto y coma. Devuelve como mucho 500 filas en JSON. Solo puedes leer las tablas de tus permisos: si pides otra, el error te dice cuáles tienes. Fechas en Europe/Madrid con (columna at time zone \'Europe/Madrid\').',
+      { sql: z.string().describe('La consulta SELECT') },
+      async ({ sql }) => { try { return texto(await rpc('agentes_sql_lectura', { p_agente: agenteId, q: sql })); } catch (e) { return fallo(e); } },
+    ),
+    guardar_revision_semanal: tool(
+      'guardar_revision_semanal',
+      'Guarda tu informe semanal en revisiones_semanales para la semana indicada (el lunes de la semana analizada). Si ya guardaste antes un bloque tuyo esa semana, lo sustituye. No toca lo que hayan escrito otros.',
+      {
+        semana: z.string().describe('Lunes de la semana analizada, AAAA-MM-DD'),
+        resumen: z.string(),
+        preocupa: z.string(),
+        propuestas: z.string(),
+        pendientes: z.string(),
+      },
+      async (a) => {
+        try {
+          const id = await rpc('agentes_guardar_revision', { p_semana: a.semana, p_resumen: a.resumen, p_preocupa: a.preocupa, p_propuestas: a.propuestas, p_pendientes: a.pendientes });
+          return texto(`Guardado en revisiones_semanales, fila ${id}`);
+        } catch (e) { return fallo(e); }
+      },
+    ),
+  };
+}
 
 // Traduce la lista de la ficha a herramientas concretas
 export function herramientasDe(ficha) {
   const nombres = new Set();
-  for (const h of ficha.herramientas || []) {
-    if (h.herramienta === 'supabase' && h.permiso === 'lectura') nombres.add('consulta_sql');
-    if (h.herramienta === 'supabase' && h.permiso === 'escritura' && (h.tablas || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
-  }
+  const p = ficha.permisos || {};
+  if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
+  if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
   return [...nombres];
 }
 
@@ -124,7 +126,7 @@ async function ejecutar(agenteId, { ejecucionId = null, disparador = 'horario', 
   try {
     const contexto = await supa('agentes_contexto?select=titulo,texto,para,orden');
     const nombres = herramientasDe(ficha);
-    const servidor = createSdkMcpServer({ name: 'orozco', version: '1.0.0', tools: nombres.map((n) => CATALOGO[n]) });
+    const servidor = createSdkMcpServer({ name: 'orozco', version: '1.0.0', tools: nombres.map((n) => catalogo(agenteId)[n]) });
     fs.mkdirSync(TRABAJO, { recursive: true });
     const parar = new AbortController();
     const reloj = setTimeout(() => parar.abort(), MAX_MIN * 60000);
