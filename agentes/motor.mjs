@@ -169,16 +169,30 @@ function catalogo(agenteId, ejecucionId) {
     ),
     buscar_mobilede: tool(
       'buscar_mobilede',
-      'Busca en mobile.de (a través de Apify) con una URL de búsqueda de suchen.mobile.de y devuelve los anuncios YA con su ficha completa: descripción, equipamiento, CO2, dueños, sin accidentes, vendedor, precio, km y matriculación. Tarda de 1 a 5 minutos: lanza una búsqueda bien filtrada en vez de muchas. URL: https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&s=Car&vc=Car&ms=<makeId>%3B<modelId>%3B%3B&fr=<año>%3A&ml=%3A<km>&p=%3A<precio>&st=DEALER&dam=false&sb=p&od=up (identificadores de marca y modelo: si no los sabes, usa la URL con ms=<makeId>%3B%3B%3B y filtra por título). Cada resultado cuesta dinero: max 20 salvo que haga falta más.',
-      { url: z.string(), max: z.number().int().optional().describe('Máximo de anuncios (1 a 40, por defecto 20)') },
-      async ({ url, max }) => {
+      'Busca en mobile.de (a través de Apify) y devuelve los anuncios YA con su ficha completa: enlace (url), título, precio (priceEur), km, matriculación, potencia, CO2, dueños (previousOwners), sin accidentes (accidentFree), dañado, descripción, equipamiento (features), vendedor y ciudad. Por defecto solo concesionarios, sin dañados y ordenado por precio. Tarda de 1 a 5 minutos y cuesta dinero por resultado: lanza UNA búsqueda bien filtrada, max 20 salvo que haga falta más.',
+      {
+        filtros: z.object({
+          make: z.string().describe('Marca tal como la escribe mobile.de: Volkswagen, BMW, Mercedes-Benz, Audi, Porsche, Cupra, Seat, Skoda…'),
+          model: z.string().optional().describe('Modelo o modelos separados por coma: Golf, 3er, A3, X3, C-Klasse…'),
+          query: z.string().optional().describe('Texto libre para afinar la versión: GTI, 320d, AMG Line, quattro…'),
+          priceMax: z.number().int().optional(), priceMin: z.number().int().optional(),
+          yearMin: z.number().int().optional(), yearMax: z.number().int().optional(),
+          mileageMax: z.number().int().optional(), powerMin: z.number().int().optional().describe('CV'),
+          sort: z.enum(['price_asc', 'price_desc', 'newest', 'mileage_asc', 'registration_desc']).optional(),
+          includeKeywords: z.object({ keywords: z.array(z.string()) }).optional().describe('Palabras que tiene que tener el anuncio, p. ej. Panorama'),
+          excludeKeywords: z.object({ keywords: z.array(z.string()) }).optional(),
+        }).optional(),
+        url: z.string().optional().describe('Alternativa: una URL de búsqueda o de anuncio de mobile.de'),
+        max: z.number().int().optional().describe('Máximo de anuncios (1 a 40, por defecto 20)'),
+      },
+      async ({ filtros, url, max }) => {
         try {
-          const { busqueda } = await rpc('agentes_mobilede_pedir', { p_agente: agenteId, p_url: url, p_max: max || 20, p_ejecucion: ejecucionId });
+          const { busqueda } = await rpc('agentes_mobilede_pedir', { p_agente: agenteId, p_url: url || null, p_filtros: filtros || null, p_max: max || 20, p_ejecucion: ejecucionId });
           const limite = Date.now() + 6 * 60 * 1000;
           while (Date.now() < limite) {
             await new Promise((r) => setTimeout(r, 10000));
             const e = await rpc('agentes_mobilede_estado', { p_id: busqueda });
-            if (e && e.estado === 'ok') return texto(JSON.stringify({ busqueda, anuncios: e.resultado || [] }).slice(0, 60000));
+            if (e && e.estado === 'ok') return texto(JSON.stringify({ busqueda, anuncios: e.resultado || [] }).slice(0, 80000));
             if (e && e.estado === 'error') return fallo(new Error(`mobile.de (Apify) falló: ${e.error || 'sin detalle'}`));
           }
           return fallo(new Error(`La búsqueda ${busqueda} en mobile.de sigue en marcha tras 6 minutos: entrega lo de AutoScout24 y dilo`));
