@@ -105,6 +105,12 @@ function catalogo(agenteId, ejecucionId) {
       { lead_id: z.string(), inicio: z.string().describe('AAAA-MM-DDTHH:MI en hora de Madrid, uno de huecos_videollamada'), resumen: z.string().describe('3 líneas para Fran: qué busca y presupuesto real, unidad elegida, dudas') },
       async (a) => { try { return texto(await rpc('agentes_agendar_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_inicio: a.inicio, p_resumen: a.resumen, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
     ),
+    guardar_enlace_videollamada: tool(
+      'guardar_enlace_videollamada',
+      'Guarda en la ficha el enlace de Google Meet de la videollamada agendada del lead (Fran te lo pasa en el hilo de Slack). Después mándaselo al lead con enviar_whatsapp_lead.',
+      { lead_id: z.string(), enlace: z.string().describe('https://meet.google.com/xxx-xxxx-xxx') },
+      async (a) => { try { return texto(await rpc('agentes_guardar_enlace_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_enlace: a.enlace })); } catch (e) { return fallo(e); } },
+    ),
     nota_lead: tool(
       'nota_lead',
       'Deja una nota [SETTER] en la ficha del lead (la leen Fran, Otto y el setter al momento). Para lo que has visto, lo que falta saber y el siguiente paso.',
@@ -191,7 +197,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   const acc = p.acciones || [];
   const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente' };
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
-  if (acc.includes('agendar')) nombres.add('huecos_videollamada');
+  if (acc.includes('agendar')) { nombres.add('huecos_videollamada'); nombres.add('guardar_enlace_videollamada'); }
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
   return [...nombres];
