@@ -67,6 +67,7 @@ def revisa(ruta, publicar):
             continue
         tipos += [x.get('@type') for x in j.get('@graph', [j])]
     esperados = (['CollectionPage', 'BreadcrumbList'] if rel == 'guias' else ['Article', 'BreadcrumbList', 'FAQPage'] if guia
+                 else ['WebApplication', 'BreadcrumbList', 'FAQPage'] if rel.startswith('calculadora')
                  else ['Service', 'BreadcrumbList', 'FAQPage'])
     for k in esperados:
         if k not in tipos: fallos.append(f'falta JSON-LD {k}')

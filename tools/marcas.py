@@ -666,9 +666,10 @@ def pagina(slug, p, home):
               + (divisor(div2) if div2 else '') + ins + faq + form + '</main>\n\n')
     resto = pie + ''.join(b[k] for k in orden[orden.index('FOOTER SEO') + 1:])
     if borrador:
-        resto = uno(resto, '<script src="/js/oi-captacion.js?v=6"></script>',
-                    '<script src="/js/oi-captacion.js?v=6"></script>\n<script src="/guias/a/revision.js?v=2" defer></script>\n'
-                    '<script>if(/^pre\\.|localhost|127\\.0\\.0\\.1/.test(location.hostname))document.getElementById(\'oi-borrador\').hidden=false;</script>')
+        resto, n = re.subn(r'(<script src="/js/oi-captacion\.js\?v=\d+"></script>)',
+                           lambda m: m.group(1) + '\n<script src="/guias/a/revision.js?v=2" defer></script>\n'
+                           '<script>if(/^pre\\.|localhost|127\\.0\\.0\\.1/.test(location.hostname))document.getElementById(\'oi-borrador\').hidden=false;</script>', resto)
+        assert n == 1, 'no encuentro oi-captacion.js en la home'
     out = h + cuerpo + resto
     out = medidas(out)
     assert out.count('<h1') == 1
