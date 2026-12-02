@@ -167,6 +167,24 @@ function catalogo(agenteId, ejecucionId) {
         } catch (e) { return fallo(e); }
       },
     ),
+    buscar_mobilede: tool(
+      'buscar_mobilede',
+      'Busca en mobile.de (a través de Apify) con una URL de búsqueda de suchen.mobile.de y devuelve los anuncios YA con su ficha completa: descripción, equipamiento, CO2, dueños, sin accidentes, vendedor, precio, km y matriculación. Tarda de 1 a 5 minutos: lanza una búsqueda bien filtrada en vez de muchas. URL: https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&s=Car&vc=Car&ms=<makeId>%3B<modelId>%3B%3B&fr=<año>%3A&ml=%3A<km>&p=%3A<precio>&st=DEALER&dam=false&sb=p&od=up (identificadores de marca y modelo: si no los sabes, usa la URL con ms=<makeId>%3B%3B%3B y filtra por título). Cada resultado cuesta dinero: max 20 salvo que haga falta más.',
+      { url: z.string(), max: z.number().int().optional().describe('Máximo de anuncios (1 a 40, por defecto 20)') },
+      async ({ url, max }) => {
+        try {
+          const { busqueda } = await rpc('agentes_mobilede_pedir', { p_agente: agenteId, p_url: url, p_max: max || 20, p_ejecucion: ejecucionId });
+          const limite = Date.now() + 6 * 60 * 1000;
+          while (Date.now() < limite) {
+            await new Promise((r) => setTimeout(r, 10000));
+            const e = await rpc('agentes_mobilede_estado', { p_id: busqueda });
+            if (e && e.estado === 'ok') return texto(JSON.stringify({ busqueda, anuncios: e.resultado || [] }).slice(0, 60000));
+            if (e && e.estado === 'error') return fallo(new Error(`mobile.de (Apify) falló: ${e.error || 'sin detalle'}`));
+          }
+          return fallo(new Error(`La búsqueda ${busqueda} en mobile.de sigue en marcha tras 6 minutos: entrega lo de AutoScout24 y dilo`));
+        } catch (e) { return fallo(e); }
+      },
+    ),
     nota_lead: tool(
       'nota_lead',
       'Deja una nota [SETTER] en la ficha del lead (la leen Fran, Otto y el setter al momento). Para lo que has visto, lo que falta saber y el siguiente paso.',
@@ -251,7 +269,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   if ((p.personas || []).length) nombres.add('escribir_a_persona');
   if (p.borradores === true) nombres.add('proponer_mensaje_cliente');
   const acc = p.acciones || [];
-  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente', autoscout: 'buscar_autoscout' };
+  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente', autoscout: 'buscar_autoscout', mobilede: 'buscar_mobilede' };
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
   if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
   if (acc.includes('agendar')) { nombres.add('huecos_videollamada'); nombres.add('guardar_enlace_videollamada'); }
