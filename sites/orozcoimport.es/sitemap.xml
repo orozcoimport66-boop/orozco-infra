@@ -17,7 +17,7 @@
 
   <url>
     <loc>https://orozcoimport.es/guias/</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -36,5 +36,12 @@
     <priority>0.8</priority>
   </url>
 
+
+  <url>
+    <loc>https://orozcoimport.es/guias/pasos-importar-coche-alemania/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 
 </urlset>
