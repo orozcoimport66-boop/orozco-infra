@@ -71,9 +71,51 @@ function catalogo(agenteId, ejecucionId) {
     ),
     proponer_mensaje_cliente: tool(
       'proponer_mensaje_cliente',
-      'Propone un WhatsApp para un cliente. NO se envía: se publica en Slack para que Fran lo apruebe («vale»), lo descarte o lo reescriba, y solo entonces sale. Solo vale si el cliente escribió en las últimas 24 h (si no, WhatsApp exige plantilla: dilo en tu resumen). Un borrador nuevo para el mismo cliente sustituye al anterior pendiente.',
+      'Propone un WhatsApp para un cliente. NO se envía: se publica en Slack para que Fran lo apruebe («vale»), lo descarte o lo reescriba, y solo entonces sale. Solo vale si el cliente escribió en las últimas 24 h (si no, WhatsApp exige plantilla: dilo en tu resumen). Si ya hay un borrador pendiente para ese cliente, se rechaza: no insistas, Fran recibe un recordatorio diario.',
       { lead_id: z.string().describe('id (uuid) del lead'), texto: z.string().describe('El mensaje exacto, con el estilo de Fran'), motivo: z.string().describe('Una línea para Fran: qué ha pedido el cliente y por qué propones esto') },
       async (a) => { try { return texto(await rpc('agentes_proponer_mensaje', { p_agente: agenteId, p_lead: a.lead_id, p_texto: a.texto, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
+    proponer_plantilla_cliente: tool(
+      'proponer_plantilla_cliente',
+      'Propone a Fran una PLANTILLA de WhatsApp aprobada por Meta para un lead cuya ventana de 24 h está cerrada. No se envía hasta su «vale» en Slack. Solo plantillas del catálogo (ajustes.setter_plantillas_meta). variables: los valores {{1}}, {{2}}… en orden.',
+      { lead_id: z.string(), plantilla: z.string().describe('Nombre exacto de la plantilla'), variables: z.array(z.string()).describe('Valores de las variables en orden, [] si no lleva'), motivo: z.string().describe('Una línea para Fran') },
+      async (a) => { try { return texto(await rpc('agentes_proponer_plantilla', { p_agente: agenteId, p_lead: a.lead_id, p_plantilla: a.plantilla, p_variables: a.variables, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
+    enviar_whatsapp_lead_c: tool(
+      'enviar_whatsapp_lead_c',
+      'Envía un WhatsApp SIN pasar por Fran, solo a leads tipo C (o B de menos de 15.000 € si el setting está en real). La base de datos lo bloquea si: no es C, es cliente o está en Setting o Seguimiento, Fran escribió en 2 h, es fuera de 9 a 21 o domingo, le escribimos hace menos de 20 h sin respuesta, ya lleva 3 mensajes sin contestar, o hay otro pendiente. Texto libre solo con ventana de 24 h abierta, si no plantilla de repesca (repesca_*). Si te lo bloquea, no lo fuerces: propón borrador o déjalo.',
+      { lead_id: z.string(), texto: z.string().optional().describe('Mensaje (ventana abierta)'), plantilla: z.string().optional().describe('repesca_… (ventana cerrada)'), variables: z.array(z.string()).optional(), motivo: z.string().describe('Por qué, en una línea (queda en la ficha del lead)') },
+      async (a) => { try { return texto(await rpc('agentes_enviar_c', { p_agente: agenteId, p_lead: a.lead_id, p_texto: a.texto || null, p_plantilla: a.plantilla || null, p_variables: a.variables || null, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
+    nota_lead: tool(
+      'nota_lead',
+      'Deja una nota [SETTER] en la ficha del lead (la leen Fran, Otto y el setter al momento). Para lo que has visto, lo que falta saber y el siguiente paso.',
+      { lead_id: z.string(), texto: z.string() },
+      async (a) => { try { return texto(await rpc('agentes_lead_nota', { p_agente: agenteId, p_lead: a.lead_id, p_texto: a.texto })); } catch (e) { return fallo(e); } },
+    ),
+    marcar_fuego: tool(
+      'marcar_fuego',
+      'Marca al lead 🔥 listo para llamada de Fran (crea su tarea de llamada). Solo con señales claras de compra.',
+      { lead_id: z.string(), resumen: z.string().describe('Qué busca, presupuesto, plazo'), senales: z.string().describe('Qué señales de compra ha dado') },
+      async (a) => { try { return texto(await rpc('agentes_lead_fuego', { p_agente: agenteId, p_lead: a.lead_id, p_resumen: a.resumen, p_senales: a.senales })); } catch (e) { return fallo(e); } },
+    ),
+    meter_en_setting: tool(
+      'meter_en_setting',
+      'Mete al lead en la cola de setting (llamada de cualificación de Fran).',
+      { lead_id: z.string(), motivo: z.string(), resumen: z.string() },
+      async (a) => { try { return texto(await rpc('agentes_lead_setting', { p_agente: agenteId, p_lead: a.lead_id, p_motivo: a.motivo, p_resumen: a.resumen })); } catch (e) { return fallo(e); } },
+    ),
+    pasar_a_plazo_largo: tool(
+      'pasar_a_plazo_largo',
+      'Pasa el lead a tipo C (compra a más de 2 meses) y cancela sus seguimientos pendientes. Solo si él lo ha dicho claramente.',
+      { lead_id: z.string(), nota: z.string().describe('Qué dijo y cuándo comprará') },
+      async (a) => { try { return texto(await rpc('agentes_lead_plazo_largo', { p_agente: agenteId, p_lead: a.lead_id, p_nota: a.nota })); } catch (e) { return fallo(e); } },
+    ),
+    cerrar_tarea: tool(
+      'cerrar_tarea',
+      'Marca hecha o cancelada una tarea de WhatsApp del protocolo (no las de llamada ni revisión, que son de Fran).',
+      { tarea_id: z.number().int(), estado: z.enum(['hecha', 'cancelada']), nota: z.string().optional() },
+      async (a) => { try { return texto(await rpc('agentes_tarea_cerrar', { p_agente: agenteId, p_tarea: a.tarea_id, p_estado: a.estado, p_nota: a.nota || null })); } catch (e) { return fallo(e); } },
     ),
     escribir_a_persona: tool(
       'escribir_a_persona',
@@ -128,6 +170,9 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   nombres.add('avisar_fallo_tecnico');
   if ((p.personas || []).length) nombres.add('escribir_a_persona');
   if (p.borradores === true) nombres.add('proponer_mensaje_cliente');
+  const acc = p.acciones || [];
+  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente' };
+  for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
   return [...nombres];
