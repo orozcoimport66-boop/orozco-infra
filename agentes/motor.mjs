@@ -87,6 +87,24 @@ function catalogo(agenteId, ejecucionId) {
       { lead_id: z.string(), texto: z.string().optional().describe('Mensaje (ventana abierta)'), plantilla: z.string().optional().describe('repesca_… (ventana cerrada)'), variables: z.array(z.string()).optional(), motivo: z.string().describe('Por qué, en una línea (queda en la ficha del lead)') },
       async (a) => { try { return texto(await rpc('agentes_enviar_c', { p_agente: agenteId, p_lead: a.lead_id, p_texto: a.texto || null, p_plantilla: a.plantilla || null, p_variables: a.variables || null, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
     ),
+    enviar_whatsapp_lead: tool(
+      'enviar_whatsapp_lead',
+      'Envía un WhatsApp a un lead SIN pasar por Fran (cualquier tipo, nunca a clientes activos). Contestar a lo que el lead ha escrito se puede a cualquier hora. Un seguimiento por tu cuenta solo de 9 a 21 de lunes a sábado, 20 h después del último mensaje nuestro sin respuesta y como mucho 3 seguidos. Bloqueado si Fran escribió en 2 h o hay un borrador pendiente. Texto libre solo con la ventana de 24 h abierta, si no plantilla repesca_*. Mensajes con enlaces o unidades: con el OK de Fran (proponer_mensaje_cliente), salvo que ajustes.setter_unidades esté en real.',
+      { lead_id: z.string(), texto: z.string().optional(), plantilla: z.string().optional().describe('repesca_… solo con la ventana cerrada'), variables: z.array(z.string()).optional(), motivo: z.string().describe('Por qué, en una línea (queda en la ficha del lead)') },
+      async (a) => { try { return texto(await rpc('agentes_setter_enviar', { p_agente: agenteId, p_lead: a.lead_id, p_texto: a.texto || null, p_plantilla: a.plantilla || null, p_variables: a.variables || null, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
+    huecos_videollamada: tool(
+      'huecos_videollamada',
+      'Huecos libres de Fran para videollamada (su horario, sin solapar con otras videollamadas). Devuelve inicio (AAAA-MM-DDTHH:MI, hora de Madrid) y texto legible.',
+      { dias: z.number().int().optional().describe('Días hacia delante, por defecto 5') },
+      async (a) => { try { return texto(await rpc('agentes_huecos_videollamada', { p_dias: a.dias || 5 })); } catch (e) { return fallo(e); } },
+    ),
+    agendar_videollamada: tool(
+      'agendar_videollamada',
+      'Agenda la videollamada con Fran cuando el lead ha aceptado un hueco concreto. Queda en su ficha (etapa Videollamada agendada) y avisa a Fran en Slack. Después confírmale al lead día y hora.',
+      { lead_id: z.string(), inicio: z.string().describe('AAAA-MM-DDTHH:MI en hora de Madrid, uno de huecos_videollamada'), resumen: z.string().describe('3 líneas para Fran: qué busca y presupuesto real, unidad elegida, dudas') },
+      async (a) => { try { return texto(await rpc('agentes_agendar_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_inicio: a.inicio, p_resumen: a.resumen, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
     nota_lead: tool(
       'nota_lead',
       'Deja una nota [SETTER] en la ficha del lead (la leen Fran, Otto y el setter al momento). Para lo que has visto, lo que falta saber y el siguiente paso.',
@@ -171,8 +189,9 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   if ((p.personas || []).length) nombres.add('escribir_a_persona');
   if (p.borradores === true) nombres.add('proponer_mensaje_cliente');
   const acc = p.acciones || [];
-  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente' };
+  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente' };
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
+  if (acc.includes('agendar')) nombres.add('huecos_videollamada');
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
   return [...nombres];
