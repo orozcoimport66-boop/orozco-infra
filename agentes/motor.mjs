@@ -44,6 +44,31 @@ async function supa(ruta, { method = 'GET', body, prefer } = {}) {
 }
 const rpc = (nombre, args) => supa(`rpc/${nombre}`, { method: 'POST', body: args });
 
+
+// ---------- AutoScout24 (Buscador) ----------
+// Lectura pública de AutoScout24 desde el servidor: una petición cada 2 s como mínimo y 40 por ejecución.
+// mobile.de bloquea al servidor y no se intenta saltar el bloqueo (instrucciones de Fran).
+let as24Ultima = 0;
+const as24Cuenta = new Map();
+async function as24Pagina(url, ejecucionId) {
+  const u = new URL(url);
+  if (u.hostname !== 'www.autoscout24.es' && u.hostname !== 'www.autoscout24.de') throw new Error('Solo se puede leer www.autoscout24.es o .de');
+  const n = (as24Cuenta.get(ejecucionId) || 0) + 1;
+  if (n > 40) throw new Error('Límite de 40 páginas de AutoScout24 por ejecución: entrega lo que tengas');
+  as24Cuenta.set(ejecucionId, n);
+  const espera = as24Ultima + 2000 - Date.now();
+  if (espera > 0) await new Promise((r) => setTimeout(r, espera));
+  as24Ultima = Date.now();
+  const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'es-ES,es;q=0.9' }, signal: AbortSignal.timeout(25000) });
+  if (r.status === 429) throw new Error('AutoScout24 responde 429 (demasiadas peticiones): para y entrega lo que tengas');
+  if (!r.ok) throw new Error(`AutoScout24 respondió ${r.status}`);
+  const html = await r.text();
+  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('La página no trae datos (__NEXT_DATA__): puede que haya cambiado o que haya bloqueo');
+  return JSON.parse(m[1]).props.pageProps;
+}
+const sinImagenes = (o) => JSON.parse(JSON.stringify(o, (k, v) => (/^(images|ocsImagesA|imagesRaw|trackingParameters|translations|seoText|interlinking|breadcrumbs|recommendations)$/.test(k) ? undefined : v)));
+
 // ---------- Herramientas que se pueden dar a un agente ----------
 // El permiso real lo pone esto: un agente solo recibe las herramientas que su ficha declara.
 const texto = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t) }] });
@@ -110,6 +135,37 @@ function catalogo(agenteId, ejecucionId) {
       'Guarda en la ficha el enlace de Google Meet de la videollamada agendada del lead (Fran te lo pasa en el hilo de Slack). Después mándaselo al lead con enviar_whatsapp_lead.',
       { lead_id: z.string(), enlace: z.string().describe('https://meet.google.com/xxx-xxxx-xxx') },
       async (a) => { try { return texto(await rpc('agentes_guardar_enlace_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_enlace: a.enlace })); } catch (e) { return fallo(e); } },
+    ),
+    buscar_autoscout: tool(
+      'buscar_autoscout',
+      'Busca en AutoScout24 (concesionarios de Alemania) con una URL de listado y devuelve los anuncios de esa página: id, título, versión, precio, km, matriculación, potencia, combustible, cambio, vendedor, ciudad y enlace. Formato: https://www.autoscout24.es/lst/<marca>/<modelo>?atype=C&cy=D&custtype=D&fregfrom=<año>&kmto=<km>&priceto=<precio>&sort=price&desc=0&page=<n>. Opcionales: gear=A (automático) o M, fuel=B (gasolina), D (diésel), 2 (eléctrico), 3 (híbrido gasolina), powerfrom=<kW>&powertype=kw. Una petición cada 2 s y como mucho 40 por ejecución.',
+      { url: z.string().describe('URL de listado de autoscout24.es (/lst/...)') },
+      async ({ url }) => {
+        try {
+          const pp = await as24Pagina(url, ejecucionId);
+          const anuncios = (pp.listings || []).map((l) => ({
+            id: l.id, titulo: l.title, version: l.vehicle && (l.vehicle.modelVersionInput || l.vehicle.variant), motor: l.vehicle && l.vehicle.motorTypeName,
+            precio: l.price && l.price.priceRaw, km: l.tracking && Number(l.tracking.mileage), matriculacion: l.tracking && l.tracking.firstRegistration,
+            potencia: ((l.vehicleDetails || []).find((d) => d.iconName === 'speedometer') || {}).data, combustible: l.vehicle && l.vehicle.fuel, cambio: l.vehicle && l.vehicle.transmission,
+            danado: l.vehicle && l.vehicle.isCurrentlyDamaged, vendedor: l.seller && l.seller.companyName, tipo_vendedor: l.seller && l.seller.type,
+            ciudad: l.location && `${l.location.zip || ''} ${l.location.city || ''}`.trim(), pais: l.location && l.location.countryCode,
+            enlace: l.url ? `https://www.autoscout24.es${l.url}` : null,
+          }));
+          return texto({ resultados: pp.numberOfResults, paginas: pp.numberOfPages, anuncios });
+        } catch (e) { return fallo(e); }
+      },
+    ),
+    ver_anuncio_autoscout: tool(
+      'ver_anuncio_autoscout',
+      'Abre un anuncio de AutoScout24 y devuelve su ficha completa: descripción del vendedor, equipamiento, CO2, dueños, ITV, estado, color, tapicería, vendedor y precio. Úsalo con cada candidata antes de proponerla: hay que leer TODA la descripción.',
+      { url: z.string().describe('Enlace del anuncio (https://www.autoscout24.es/anuncios/...)') },
+      async ({ url }) => {
+        try {
+          const pp = await as24Pagina(url, ejecucionId);
+          const d = sinImagenes(pp.listingDetails || pp);
+          return texto(JSON.stringify(d).slice(0, 20000));
+        } catch (e) { return fallo(e); }
+      },
     ),
     nota_lead: tool(
       'nota_lead',
@@ -195,8 +251,9 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   if ((p.personas || []).length) nombres.add('escribir_a_persona');
   if (p.borradores === true) nombres.add('proponer_mensaje_cliente');
   const acc = p.acciones || [];
-  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente' };
+  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente', autoscout: 'buscar_autoscout' };
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
+  if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
   if (acc.includes('agendar')) { nombres.add('huecos_videollamada'); nombres.add('guardar_enlace_videollamada'); }
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
