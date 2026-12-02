@@ -15,8 +15,9 @@ Lo que aporta Fran llega por la página de revisión (panel.orozcoimport.es/revi
   · caso_extra_1..3  (data-tipo="caso"): casos reales, con fotos
   · foto_<modelo>    (data-tipo="foto"): una foto real de cada modelo
   · garantia_confirmar (data-tipo="confirmar")
-Se integran en el diccionario PAGINAS (un caso nuevo va en 'casos', una foto de modelo como 'foto' del modelo)
-y se vuelve a ejecutar el script. Las fotos van en sites/orozcoimport.es/<slug>/ en webp.
+Se integran en el diccionario PAGINAS (un caso nuevo va en CASOS_NUEVOS y en 'carrusel'/'fan_casos', una foto
+de modelo como 'foto' del modelo, la garantía confirmada con 'garantia_ok') y se vuelve a ejecutar el script.
+Las fotos van en sites/orozcoimport.es/<slug>/ en webp. 'huecos_casos' dice qué huecos caso_extra_N quedan.
 """
 import html
 import json
@@ -45,6 +46,18 @@ FABIAN = {'quien': 'Fabián, de Valencia', 'modelo': 'Mercedes CLA 250e AMG', 'e
 CASOS_NUEVOS = {
     'BMW 330i M Sport': dict(img='/guias/a/caso-bmw-330i-640.webp', de='Alemania', a='Bilbao', quien='Ander', anio='2025', ahorro='4.800€'),
     'Mercedes CLA 250e AMG': dict(img='/guias/a/fabian-cla-640.webp', de='Hamburgo', a='Valencia', quien='Fabián', anio='2024', ahorro='5.477€'),
+    # Revisión de /bmw/ de Fran (2/12/2026). Solo nombre de pila: no consta permiso para más.
+    'BMW M240i': dict(img='/bmw/caso-alex-m240i.webp', de='Frankfurt', a='Madrid', quien='Alex', anio='2025', ahorro='6.900€',
+                      dias='21', frase='Una unidad más equipada que en España y a menor precio'),
+    'BMW 320i': dict(img='/bmw/caso-antonio-320i.webp', de='Alemania', a='Jerez', quien='Antonio', anio='2023', ahorro='3.400€',
+                     dias='18', frase='Con mi presupuesto, en España como mucho hubiera encontrado un Serie 1'),
+    'BMW 220i M Sport': dict(img='/bmw/caso-miguel-angel-220i.webp', de='Alemania', a='Sevilla', quien='Miguel Ángel', anio='2022', ahorro='5.600€',
+                             dias='4', dias_txt='días, conduciéndolo él', frase='Quería asientos bucket en Alcántara, Harman Kardon y frenos M, y aquí directamente no existía'),
+}
+
+# Correcciones de Fran a casos que vienen de la home (la home no se toca desde aquí): modelo -> (texto viejo, nuevo)
+CORRECCIONES = {
+    'BMW Serie 1': ('Bilbao', 'Sevilla'),  # Eric es de Sevilla (Fran, revisión de /bmw/, 2/12/2026)
 }
 
 FAQ_PAGO = ('¿Cómo se realiza el pago del vehículo?',
@@ -57,7 +70,11 @@ FAQ_ITV = ('¿Quién se encarga de la ITV y la matriculación?',
            'Los trámites oficiales los realizan el organismo o la empresa autorizada correspondiente. Nosotros los <strong>coordinamos</strong> para que no tengas que pedir cita ni ir a ningún sitio, y el coche te llega con matrícula española.')
 
 
-def faq_garantia(largo):
+def faq_garantia(largo, ok=False):
+    texto = (f'Sí. La garantía de fábrica de {largo} es europea: si el coche todavía la tiene, <strong>sigue siendo válida en España</strong> '
+             'en cualquier taller oficial de la marca. Lo comprobamos antes de que pagues el coche.')
+    if ok:  # confirmado por Fran
+        return (f'¿Se mantiene la garantía oficial de {largo} en España?', texto)
     return (f'¿Se mantiene la garantía oficial de {largo} en España?',
             f'<span class="rev" data-campo="garantia_confirmar" data-tipo="confirmar" data-pregunta="{e("¿Es correcto lo que decimos de la garantía oficial de " + largo + " en un coche importado de Alemania? Si hay algún matiz (extensiones de garantía, contratos de mantenimiento…), corrígelo.")}">'
             f'Sí. La garantía de fábrica de {largo} es europea: si el coche todavía la tiene, <strong>sigue siendo válida en España</strong> en cualquier taller oficial de la marca. Lo comprobamos antes de que pagues el coche.</span>')
@@ -119,30 +136,35 @@ PAGINAS = {
         'eyebrow': 'BMW desde Alemania · desde 2017',
         'h1': 'Importa tu BMW de Alemania', 'h1_em': 'con alguien que mira por ti.',
         'subtitulo': 'Alemania es la casa de BMW: más unidades, más versiones y mejor equipadas. Buscamos la tuya, la revisamos en persona antes de que pagues nada y te decimos la verdad, aunque sea un «este no». Tú la recibes en tu puerta.',
-        'fan_casos': ['BMW 330i M Sport', 'BMW 220i Gran Coupé M', 'BMW Serie 1', 'BMW X4 30d'],
+        'fan_casos': ['BMW M240i', 'BMW 330i M Sport', 'BMW 220i M Sport', 'BMW Serie 1', 'BMW 320i', 'BMW 220i Gran Coupé M', 'BMW X4 30d'],
         'fan_hint': 'Arrastra para ver más BMW que ya hemos traído',
-        'chips_label': 'Los BMW que más traemos', 'chips': ['Serie 3', 'Serie 4', 'Serie 1', 'X1', 'X3'],
+        'chips_label': 'Los BMW que más traemos', 'chips': ['Serie 3', 'Serie 4', 'Serie 1', 'Serie 2', 'X3', 'X4'],
         'why_title': 'En España pagas precio de turista.', 'why_em': 'En Alemania, el BMW que buscas está a precio de profesional.',
         'why_lead': 'Los concesionarios españoles compran sus BMW en el mercado europeo y añaden su margen. Con Orozco Import accedes directamente a ese mercado, con una revisión que ningún particular puede hacerse solo.',
         'barras': ANDER,
         'razones': [('El mercado de origen de la marca', 'Hay muchas más unidades de BMW de ocasión en Alemania, así que es más fácil dar con la versión, el motor y el color exactos que buscas.'),
                     ('M Sport y equipamiento que aquí cuesta encontrar', 'Paquete M Sport, Head-Up Display, techo panorámico o asientos confort aparecen con mucha más frecuencia en unidades alemanas.'),
                     ('Historial de servicio verificable', 'La mayoría pasan sus revisiones en la red oficial BMW. Comprobamos el historial de mantenimiento antes de proponerte el coche.')],
-        'modelos_eyebrow': 'Modelos', 'modelos_title': 'Del Serie 1 al X3.', 'modelos_em': 'Te buscamos la versión exacta.',
+        'modelos_eyebrow': 'Modelos', 'modelos_title': 'Del Serie 1 al M2.', 'modelos_em': 'Te buscamos la versión exacta.',
         'modelos_lead': 'Motor, color, acabado y equipamiento. Si el BMW que quieres no está aquí, también lo buscamos.',
-        'modelos': [{'slug': 'serie-3', 'nombre': 'BMW Serie 3', 'texto': 'Berlina y Touring, de gasolina, diésel o híbrido enchufable. Es el BMW que más nos piden.'},
-                    {'slug': 'serie-4', 'nombre': 'BMW Serie 4', 'texto': 'Coupé, Cabrio y Gran Coupé. En Alemania hay mucha más oferta con paquete M Sport.'},
-                    {'slug': 'serie-1', 'nombre': 'BMW Serie 1', 'texto': 'El compacto premium de BMW, también en versión deportiva M135i.'},
-                    {'slug': 'x1', 'nombre': 'BMW X1', 'texto': 'SUV compacto, con tracción xDrive y versiones híbridas enchufables.'},
-                    {'slug': 'x3', 'nombre': 'BMW X3', 'texto': 'El SUV medio de BMW, con muchas más combinaciones de motor y equipamiento.'}],
-        'carrusel': ['BMW 330i M Sport', 'BMW 220i Gran Coupé M', 'BMW Serie 1', 'BMW X4 30d'],
+        # Fotos reales de Fran (revisión 2/12/2026). La foto de «X1» era un X3 y la de «X3» un X4: se cambiaron los modelos.
+        'modelos': [{'slug': 'serie-3', 'nombre': 'BMW Serie 3', 'texto': 'Berlina y Touring, de gasolina, diésel o híbrido enchufable. Es el BMW que más nos piden.', 'foto': '/bmw/bmw-serie-3.webp'},
+                    {'slug': 'serie-4', 'nombre': 'BMW Serie 4', 'texto': 'Coupé, Cabrio y Gran Coupé. En Alemania hay mucha más oferta con paquete M Sport.', 'foto': '/bmw/bmw-serie-4.webp'},
+                    {'slug': 'serie-1', 'nombre': 'BMW Serie 1', 'texto': 'El compacto premium de BMW, también en versión deportiva M135i.', 'foto': '/bmw/bmw-serie-1.webp'},
+                    {'slug': 'serie-2-gran-coupe', 'nombre': 'BMW Serie 2 Gran Coupé', 'texto': 'El coupé de cuatro puertas compacto de BMW, también con paquete M Sport.', 'foto': '/bmw/bmw-serie-2-gran-coupe.webp'},
+                    {'slug': 'x3', 'nombre': 'BMW X3', 'texto': 'El SUV medio de BMW, con muchas más combinaciones de motor y equipamiento.', 'foto': '/bmw/bmw-x3.webp'},
+                    {'slug': 'x4', 'nombre': 'BMW X4', 'texto': 'El SUV coupé de BMW. En Alemania hay muchas más unidades con paquete M Sport.', 'foto': '/bmw/bmw-x4.webp'},
+                    {'slug': 'm2', 'nombre': 'BMW M2', 'texto': 'El M más compacto. En Alemania hay mucha más oferta donde elegir color y equipamiento.', 'foto': '/bmw/bmw-m2.webp'},
+                    {'slug': '330ci-e46', 'nombre': 'BMW 330Ci (E46)', 'texto': 'También buscamos clásicos, como este 330Ci Cabrio de la generación E46.', 'foto': '/bmw/bmw-330ci-e46.webp'}],
+        'carrusel': ['BMW M240i', 'BMW 330i M Sport', 'BMW 220i M Sport', 'BMW 220i Gran Coupé M', 'BMW Serie 1', 'BMW 320i', 'BMW X4 30d'],
+        'huecos_casos': [], 'garantia_ok': True,
         'faq': [('¿Cuánto se ahorra importando un BMW de Alemania?',
-                 'Depende del modelo, la versión y el equipamiento. En los últimos BMW que hemos traído, el ahorro ha ido de <span class="oi-num">3.800€</span> a <span class="oi-num">4.800€</span> frente al mismo coche en España, con todo incluido: un <strong>BMW 330i M Sport</strong> para Ander (Bilbao) con <span class="oi-num">4.800€</span>, un <strong>BMW 220i Gran Coupé M</strong> para Miguel con <span class="oi-num">4.500€</span> y un <strong>BMW X4 30d</strong> para Sole (Madrid) con <span class="oi-num">3.800€</span>. Antes de empezar te damos el desglose de tu caso.'),
+                 'Depende del modelo, la versión y el equipamiento. En los últimos BMW que hemos traído, el ahorro ha ido de <span class="oi-num">3.400€</span> a <span class="oi-num">6.900€</span> frente al mismo coche en España, con todo incluido: un <strong>BMW M240i</strong> para Alex (Madrid) con <span class="oi-num">6.900€</span>, un <strong>BMW 220i M Sport</strong> para Miguel Ángel (Sevilla) con <span class="oi-num">5.600€</span>, un <strong>BMW 330i M Sport</strong> para Ander (Bilbao) con <span class="oi-num">4.800€</span> y un <strong>BMW 320i</strong> para Antonio (Jerez) con <span class="oi-num">3.400€</span>. Antes de empezar te damos el desglose de tu caso.'),
                 ('¿Qué BMW conviene traer de Alemania?',
-                 'Los que más nos piden son el <strong>Serie 3, Serie 4, Serie 1, X1 y X3</strong>. Donde más se nota la diferencia es en versiones bien equipadas (M Sport, motores de gama alta, híbridos enchufables) y en modelos con poca oferta en España. Si nos dices qué buscas, te decimos si merece la pena traerlo.'),
+                 'Los que más nos piden son el <strong>Serie 3, Serie 4, Serie 1, Serie 2, X3 y X4</strong>. Donde más se nota la diferencia es en versiones bien equipadas (M Sport, motores de gama alta, híbridos enchufables) y en modelos con poca oferta en España. Si nos dices qué buscas, te decimos si merece la pena traerlo.'),
                 'COSTES', 'GARANTIA', 'PHEV', FAQ_PAGO, FAQ_PLAZO, FAQ_ITV],
         'form_title': '¿Qué BMW buscas?', 'vehiculo_ph': 'Modelo, versión y cualquier detalle (p. ej. BMW 320d Touring M Sport)', 'mensaje_ph': 'Color, acabado, uso habitual...',
-        'seo': 'Orozco Import es una empresa española privada de intermediación especializada en la <strong>importación de BMW desde Alemania</strong>, con más de 9 años de experiencia y más de 400 vehículos importados. Buscamos tu BMW (Serie 1, Serie 3, Serie 4, X1, X3 o modelos M), lo revisamos en persona en Alemania antes de que pagues, negociamos el precio, coordinamos el transporte, la ITV y la matriculación con el organismo o la empresa autorizada correspondiente, y te lo entregamos en tu domicilio.',
+        'seo': 'Orozco Import es una empresa española privada de intermediación especializada en la <strong>importación de BMW desde Alemania</strong>, con más de 9 años de experiencia y más de 400 vehículos importados. Buscamos tu BMW (Serie 1, Serie 2, Serie 3, Serie 4, X3, X4 o modelos M como el M2), lo revisamos en persona en Alemania antes de que pagues, negociamos el precio, coordinamos el transporte, la ITV y la matriculación con el organismo o la empresa autorizada correspondiente, y te lo entregamos en tu domicilio.',
     },
     'mercedes': {
         'M': 'Mercedes', 'corto': 'Mercedes', 'largo': 'Mercedes-Benz', 'ejemplo': 'Mercedes C 220d Estate',
@@ -283,6 +305,8 @@ FLECHA = '<svg width="20" height="6" viewBox="0 0 20 6" fill="none" aria-hidden=
 
 
 def tarjeta_nueva(mod, c):
+    dias = f' · <span class="oi-num">{c["dias"]}</span> {e(c.get("dias_txt", "días"))}' if c.get('dias') else ''
+    frase = f'\n              <p class="oi-cases__quote">"{e(c["frase"])}"</p>' if c.get('frase') else ''
     return f'''          <article class="oi-cases__card">
             <div class="oi-cases__photo">
               <img src="{c['img']}" alt="{e(mod)} importado desde Alemania" class="oi-cases__photo-img" loading="lazy" />
@@ -292,9 +316,9 @@ def tarjeta_nueva(mod, c):
             </div>
             <div class="oi-cases__info">
               <div class="oi-cases__info-top">
-                <div class="oi-cases__vehicle"><h3 class="oi-cases__model">{e(mod)}</h3><p class="oi-cases__meta">{c['quien']} · <span class="oi-num">{c['anio']}</span></p></div>
+                <div class="oi-cases__vehicle"><h3 class="oi-cases__model">{e(mod)}</h3><p class="oi-cases__meta">{e(c['quien'])} · <span class="oi-num">{c['anio']}</span>{dias}</p></div>
                 <div class="oi-cases__saving"><span class="oi-cases__saving-label">Ahorro</span><span class="oi-cases__saving-amount oi-num">{c['ahorro']}</span></div>
-              </div>
+              </div>{frase}
             </div>
           </article>'''
 
@@ -514,11 +538,17 @@ def pagina(slug, p, home):
     borrador = slug in BORRADOR
     cabeza, b, orden = bloques(home)
     tarj, fan = tarjetas_home(home), fan_home(home)
+    for mod, (viejo, nuevo) in CORRECCIONES.items():
+        if mod in tarj:
+            tarj[mod] = uno(tarj[mod], f'oi-cases__route-to">{viejo}<', f'oi-cases__route-to">{nuevo}<')
+        if mod in fan:
+            img, m_, cli, ah = fan[mod]
+            fan[mod] = (img, m_, cli.replace(viejo, nuevo), ah)
 
     preguntas = []
     for f in p['faq']:
         if f == 'COSTES': f = (FAQ_COSTES[0].format(M=M), FAQ_COSTES[1])
-        elif f == 'GARANTIA': f = faq_garantia(p['largo'])
+        elif f == 'GARANTIA': f = faq_garantia(p['largo'], p.get('garantia_ok'))
         elif f == 'PHEV': f = faq_phev(M)
         preguntas.append(f)
 
@@ -598,7 +628,7 @@ def pagina(slug, p, home):
     else:
         cards = [tarj[k] if k in tarj else tarjeta_nueva(k, CASOS_NUEVOS[k]) for k in p['carrusel']]
         if borrador:
-            cards += [tarjeta_hueco(M, n) for n in range(1, CASOS_EXTRA + 1)]
+            cards += [tarjeta_hueco(M, n) for n in p.get('huecos_casos', range(1, CASOS_EXTRA + 1))]
         car = tes[a:z]
         ca, cz = entre(car, '<div class="oi-cases-carousel__track" id="oi-cases-track">', '        </div>\n      </div>\n      <div class="oi-cases-carousel__nav">')
         car = car[:ca] + '<div class="oi-cases-carousel__track" id="oi-cases-track">\n\n' + '\n\n'.join(cards) + '\n\n        </div>\n      </div>\n      <div class="oi-cases-carousel__nav">' + car[cz:]
