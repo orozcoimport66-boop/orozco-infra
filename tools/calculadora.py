@@ -117,6 +117,9 @@ CSS = '''<style>
 .oi-hero__fan-col.oi-calc-col{justify-content:center}
 .oi-hero__fan-col.oi-calc-col .calc{width:100%}
 @media (max-width:600px){.calc{padding:18px}}
+/* el enlace al formulario del resultado se ve como botón */
+.calc .ci-extra a{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:52px;margin-top:14px;padding:14px 20px;border-radius:4px;background:#2563EB;color:#fff;font-family:var(--b);font-weight:600;font-size:15px;text-decoration:none;box-shadow:0 8px 24px rgba(37,99,235,.35);transition:background .3s}
+.calc .ci-extra a:hover{background:#1D4ED8}
 /* reserva el alto de la calculadora antes de que el script la pinte (evita el salto de diseño, CLS) */
 [data-calc-iedmt]{min-height:640px}
 @media (max-width:1023px){[data-calc-iedmt]{min-height:670px}}
@@ -281,7 +284,7 @@ def main():
     hero = re.sub(r'(<h1 class="oi-hero__title oi-display">).*?(</h1>)', lambda m: m.group(1) + '\n          Calculadora del impuesto de matriculación<br>\n          <span class="oi-hero__title-accent">de tu coche importado.</span>\n        ' + m.group(2), hero, count=1, flags=re.S)
     hero = re.sub(r'(<p class="oi-hero__subtitle">).*?(</p>)', lambda m: m.group(1) + '\n          Elige marca, modelo y año y te decimos cuánto pagarás, con el valor fiscal de Hacienda, la depreciación por años y el tipo de tu comunidad. Gratis y sin dejar tus datos.\n        ' + m.group(2), hero, count=1, flags=re.S)
     hero = uno(hero, '<a href="#contacto" class="oi-cta-primary" id="oi-hero-cta">\n            <span>Cuéntanos qué buscas</span>',
-               '<a href="#calcula" class="oi-cta-primary" id="oi-hero-cta">\n            <span>Calcular ahora</span>')
+               '<a href="#contacto" class="oi-cta-primary" id="oi-hero-cta">\n            <span>Calcular el precio total</span>')
     # la columna del abanico pasa a ser la calculadora, y se quita la franja de marcas
     a = hero.find('<div class="oi-hero__fan-col">')
     z = hero.find('<p class="oi-fan__hint">')
