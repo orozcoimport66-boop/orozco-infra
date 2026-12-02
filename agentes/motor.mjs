@@ -69,6 +69,12 @@ function catalogo(agenteId, ejecucionId) {
       { titulo: z.string().describe('Qué falla, en una línea'), detalle: z.string().describe('Qué has visto, con datos, desde cuándo y cómo comprobarlo') },
       async (a) => { try { return texto(await rpc('agentes_avisar_fallo_tecnico', { p_agente: agenteId, p_titulo: a.titulo, p_detalle: a.detalle, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
     ),
+    proponer_mensaje_cliente: tool(
+      'proponer_mensaje_cliente',
+      'Propone un WhatsApp para un cliente. NO se envía: se publica en Slack para que Fran lo apruebe («vale»), lo descarte o lo reescriba, y solo entonces sale. Solo vale si el cliente escribió en las últimas 24 h (si no, WhatsApp exige plantilla: dilo en tu resumen). Un borrador nuevo para el mismo cliente sustituye al anterior pendiente.',
+      { lead_id: z.string().describe('id (uuid) del lead'), texto: z.string().describe('El mensaje exacto, con el estilo de Fran'), motivo: z.string().describe('Una línea para Fran: qué ha pedido el cliente y por qué propones esto') },
+      async (a) => { try { return texto(await rpc('agentes_proponer_mensaje', { p_agente: agenteId, p_lead: a.lead_id, p_texto: a.texto, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
     escribir_a_persona: tool(
       'escribir_a_persona',
       'Escribe a una persona del equipo (solo a las que tu ficha permite, p. ej. Fran). Le llega por Slack mencionándole y, si contesta en el hilo, su respuesta te llega a ti. Úsalo para propuestas o preguntas concretas que necesitan a esa persona, no para resúmenes que ya van en tu respuesta final. Como mucho 5 al día.',
@@ -118,9 +124,10 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   const nombres = new Set();
   if (equipo.some((c) => c.direccion === 'sale' && c.activo)) nombres.add('enviar_mensaje');
   if (bandeja.length) nombres.add('responder_mensaje');
+  const p = ficha.permisos || {};
   nombres.add('avisar_fallo_tecnico');
   if ((p.personas || []).length) nombres.add('escribir_a_persona');
-  const p = ficha.permisos || {};
+  if (p.borradores === true) nombres.add('proponer_mensaje_cliente');
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
   return [...nombres];
@@ -261,7 +268,7 @@ async function recargarHorarios() {
 
 async function recogerPeticiones() {
   if (enCurso) return;
-  const pend = await supa('agentes_ejecuciones?estado=eq.pendiente&order=id.asc&limit=1&select=id,agente,entrada,disparador');
+  const pend = await supa(`agentes_ejecuciones?estado=eq.pendiente&despues=lte.${encodeURIComponent(new Date().toISOString())}&order=id.asc&limit=1&select=id,agente,entrada,disparador`);
   if (!pend.length) return;
   const p = pend[0];
   // Reservarla para que no la coja otra vuelta
