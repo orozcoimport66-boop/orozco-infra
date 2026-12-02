@@ -187,8 +187,8 @@ p{margin:0}
 
 /* pasos de servicio */
 .incl{list-style:none;padding:0!important;display:grid;gap:10px;margin-top:18px}
-.incl li{display:flex;gap:12px;align-items:flex-start;margin:0;font-size:16px}
-.incl li::before{content:"";flex:none;margin-top:3px;width:20px;height:20px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
+.incl li{position:relative;padding-left:32px;margin:0;font-size:16px}
+.incl li::before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
 .aviso{margin-top:18px;font-size:14px;color:var(--ac);border-left:3px solid var(--ln);padding-left:14px}
 
 /* FAQ */
