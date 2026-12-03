@@ -192,10 +192,39 @@ function catalogo(agenteId, ejecucionId) {
           while (Date.now() < limite) {
             await new Promise((r) => setTimeout(r, 10000));
             const e = await rpc('agentes_mobilede_estado', { p_id: busqueda });
-            if (e && e.estado === 'ok') return texto(JSON.stringify({ busqueda, anuncios: e.resultado || [] }).slice(0, 80000));
+            if (e && e.estado === 'ok') {
+              // Lista compacta: la respuesta completa (≈5 KB por anuncio) desborda al SDK y el agente no la puede leer.
+              const anuncios = (e.resultado || []).map((a) => ({
+                url: a.url, titulo: a.title, version: a.subTitle, precio: a.priceEur, km: a.mileageKm, matriculacion: a.firstRegistrationDate || a.firstRegistration,
+                cv: a.powerPs, combustible: a.fuelType, cambio: a.transmission, co2: a.co2EmissionsGkm, duenos: a.previousOwners, sin_accidentes: a.accidentFree,
+                danado: a.currentlyDamaged, color: a.color, vendedor: a.sellerName, tipo_vendedor: a.sellerType, ciudad: [a.sellerZip, a.sellerCity].filter(Boolean).join(' '), pais: a.sellerCountry,
+                equipamiento: Array.isArray(a.features) ? a.features.slice(0, 25).join(', ').slice(0, 400) : undefined,
+                descripcion: typeof a.description === 'string' ? a.description.replace(/\s+/g, ' ').slice(0, 300) : undefined,
+              }));
+              const nota = 'Descripción y equipamiento recortados. Antes de proponer una candidata, léela entera con ver_anuncio_mobilede (busqueda + url).';
+              let salida = JSON.stringify({ busqueda, nota, anuncios });
+              if (salida.length > 25000) { anuncios.forEach((a) => { delete a.descripcion; }); salida = JSON.stringify({ busqueda, nota, anuncios }); }
+              if (salida.length > 25000) { anuncios.forEach((a) => { delete a.equipamiento; }); salida = JSON.stringify({ busqueda, nota, anuncios }); }
+              return texto(salida);
+            }
             if (e && e.estado === 'error') return fallo(new Error(`mobile.de (Apify) falló: ${e.error || 'sin detalle'}`));
           }
           return fallo(new Error(`La búsqueda ${busqueda} en mobile.de sigue en marcha tras 6 minutos: entrega lo de AutoScout24 y dilo`));
+        } catch (e) { return fallo(e); }
+      },
+    ),
+    ver_anuncio_mobilede: tool(
+      'ver_anuncio_mobilede',
+      'Ficha completa de un anuncio que ya devolvió buscar_mobilede: descripción entera del vendedor, equipamiento completo, CO2, dueños, ITV y vendedor. No hace otra búsqueda ni cuesta dinero. Úsalo con cada candidata antes de proponerla.',
+      { busqueda: z.number().int().describe('El número de búsqueda que devolvió buscar_mobilede'), url: z.string().describe('El enlace (url) del anuncio en esa búsqueda') },
+      async ({ busqueda, url }) => {
+        try {
+          const e = await rpc('agentes_mobilede_estado', { p_id: busqueda });
+          const id = (u) => (String(u || '').match(/id=(\d+)/) || [])[1] || String(u || '');
+          const a = ((e && e.resultado) || []).find((x) => x.url === url || id(x.url) === id(url));
+          if (!a) return fallo(new Error(`No encuentro ese anuncio en la búsqueda ${busqueda}`));
+          const { financing, sellerPhones, sellerWhatsapp, sellerLatitude, sellerLongitude, sellerOpeningHours, scrapedAt, ...ficha } = a;
+          return texto(JSON.stringify(ficha).slice(0, 15000));
         } catch (e) { return fallo(e); }
       },
     ),
@@ -286,6 +315,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente', autoscout: 'buscar_autoscout', mobilede: 'buscar_mobilede' };
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
   if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
+  if (acc.includes('mobilede')) nombres.add('ver_anuncio_mobilede');
   if (acc.includes('agendar')) { nombres.add('huecos_videollamada'); nombres.add('guardar_enlace_videollamada'); }
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
