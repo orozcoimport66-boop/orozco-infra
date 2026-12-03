@@ -240,6 +240,12 @@ function catalogo(agenteId, ejecucionId) {
       { lead_id: z.string(), resumen: z.string().describe('Qué busca, presupuesto, plazo'), senales: z.string().describe('Qué señales de compra ha dado') },
       async (a) => { try { return texto(await rpc('agentes_lead_fuego', { p_agente: agenteId, p_lead: a.lead_id, p_resumen: a.resumen, p_senales: a.senales })); } catch (e) { return fallo(e); } },
     ),
+    marcar_unidad_elegida: tool(
+      'marcar_unidad_elegida',
+      'Registra en el panel que el lead ha elegido una unidad (pasa a «Unidad elegida», antes de agendar la videollamada). No le escribe nada al lead.',
+      { lead_id: z.string(), unidad: z.string().describe('Qué unidad: marca, modelo, versión, año, km y precio'), enlace: z.string().optional().describe('Enlace al anuncio') },
+      async (a) => { try { return texto(await rpc('agentes_lead_unidad_elegida', { p_agente: agenteId, p_lead: a.lead_id, p_unidad: a.unidad, p_enlace: a.enlace || null })); } catch (e) { return fallo(e); } },
+    ),
     meter_en_setting: tool(
       'meter_en_setting',
       'Mete al lead en la cola de setting (llamada de cualificación de Fran).',
@@ -312,7 +318,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   if ((p.personas || []).length) nombres.add('escribir_a_persona');
   if (p.borradores === true) nombres.add('proponer_mensaje_cliente');
   const acc = p.acciones || [];
-  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente', autoscout: 'buscar_autoscout', mobilede: 'buscar_mobilede' };
+  const ACCIONES = { notas: 'nota_lead', fuego: 'marcar_fuego', setting: 'meter_en_setting', plazo_largo: 'pasar_a_plazo_largo', unidad: 'marcar_unidad_elegida', enviar_c: 'enviar_whatsapp_lead_c', enviar: 'enviar_whatsapp_lead', agendar: 'agendar_videollamada', tareas: 'cerrar_tarea', plantillas: 'proponer_plantilla_cliente', autoscout: 'buscar_autoscout', mobilede: 'buscar_mobilede' };
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
   if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
   if (acc.includes('mobilede')) nombres.add('ver_anuncio_mobilede');
