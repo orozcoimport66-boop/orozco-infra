@@ -683,7 +683,7 @@ def pagina(slug, p, home):
     if slug == 'golf-gti':
         pie = uno(pie, '<a href="/golf-gti/" class="oi-footer__link">Importar un Golf GTI de Alemania</a>', enl.strip())
     else:
-        hermanas = ''.join(f'\n          <a href="/{s}/" class="oi-footer__link">Importar un {PAGINAS[s]["M"]} de Alemania</a>' for s in PAGINAS if s not in (slug, 'golf-gti'))
+        hermanas = ''.join(f'\n          <a href="/{s}/" class="oi-footer__link">Importar un {PAGINAS[s]["M"]} de Alemania</a>' for s in PAGINAS if s not in (slug, 'golf-gti') and (slug in BORRADOR or s not in BORRADOR))  # una página publicada solo enlaza a hermanas publicadas
         pie = uno(pie, '<a href="/golf-gti/" class="oi-footer__link">Importar un Golf GTI de Alemania</a>', enl + '<a href="/golf-gti/" class="oi-footer__link">Importar un Golf GTI de Alemania</a>' + hermanas)
     pie = re.sub(r'(<div class="oi-footer__seo-text">\s*<p>).*?(</p>)', lambda m: m.group(1) + p['seo'] + m.group(2), pie, count=1, flags=re.S)
     pie = uno(pie, '<a href="/guias/" class="oi-footer__link">Guías para importar un coche</a>',
