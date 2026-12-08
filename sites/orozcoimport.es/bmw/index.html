@@ -236,6 +236,14 @@
   </style>
 <style>
 /* Páginas de modelo y marca (tools/marcas.py) */
+.oi-destacado { aspect-ratio: 16 / 10; }
+.oi-destacado__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.oi-yt { position: absolute; inset: 0; border: 0; padding: 0; margin: 0; background: #0F172A; cursor: pointer; overflow: hidden; }
+.oi-yt img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(.7); transition: filter .4s, transform .6s; }
+.oi-yt:hover img { filter: brightness(.55); transform: scale(1.03); }
+.oi-yt__play { position: absolute; top: 50%; left: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(255,255,255,.95); color: #0F172A; display: grid; place-items: center; padding-left: 4px; box-shadow: 0 0 0 8px rgba(255,255,255,.15); }
+.oi-yt:focus-visible { outline: 3px solid #2563EB; outline-offset: -3px; }
+.oi-yt__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .oi-hero__chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
 .oi-hero__chip { font-family: var(--font-mono); font-size: 0.8125rem; color: rgba(255,255,255,0.8); text-decoration: none; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--oi-line-mid); background: rgba(255,255,255,0.03); transition: border-color .2s, color .2s; }
 .oi-hero__chip:hover { color: #fff; border-color: var(--oi-gold); }
@@ -746,22 +754,8 @@
 
     <article class="oi-testimonials__featured oi-reveal">
       <div class="oi-testimonials__featured-media">
-        <div class="oi-testimonials__video-embed">
-          <video
-            src="/golf-gti/testimonio_gti.mp4"
-            poster="/golf-gti/testimonio_gti.jpg"
-            id="oi-testi-video"
-            controls
-            playsinline
-            preload="metadata"
-            class="oi-testimonials__video"
-          ></video>
-          <button type="button" class="oi-testimonials__unmute" id="oi-testi-unmute" hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-            </svg>
-            <span>Activar sonido</span>
-          </button>
+        <div class="oi-testimonials__video-embed oi-destacado">
+          <img class="oi-destacado__foto" src="/bmw/caso-alex-m240i.webp" alt="BMW M240i de Alex importado de Alemania a Madrid" width="960" height="600" loading="lazy" decoding="async">
         </div>
       </div>
       <div class="oi-testimonials__featured-content">
@@ -769,20 +763,20 @@
           <path d="M0 48V28.8c0-6.72 1.92-12.48 5.76-17.28C9.6 6.72 15.36 3.84 23.04 0l3.84 7.68c-4.8 1.92-8.64 4.8-11.52 8.64-2.88 3.84-4.32 7.68-4.8 11.52h16.32V48H0zm37.12 0V28.8c0-6.72 1.92-12.48 5.76-17.28 3.84-4.8 9.6-7.68 17.28-11.52L64 7.68c-4.8 1.92-8.64 4.8-11.52 8.64-2.88 3.84-4.32 7.68-4.8 11.52H64V48H37.12z" fill="currentColor"/>
         </svg>
         <blockquote class="oi-testimonials__featured-quote oi-display">
-          Fran encontró una unidad mejor y más económica que las que yo estaba viendo en España. Me informó del estado completo del vehículo antes de comprarlo y me informó de cada movimiento en el momento. Yo no tuve que preocuparme por nada.
+          Una unidad más equipada que en España y a menor precio.
         </blockquote>
         <div class="oi-testimonials__featured-meta">
           <div class="oi-testimonials__featured-author">
-            <div class="oi-testimonials__featured-avatar oi-testimonials__featured-avatar--letter"><span>M</span></div>
+            <div class="oi-testimonials__featured-avatar oi-testimonials__featured-avatar--letter"><span>A</span></div>
             <div>
-              <p class="oi-testimonials__featured-name">Mario</p>
-              <p class="oi-testimonials__featured-role">Burgos · GTI Performance</p>
+              <p class="oi-testimonials__featured-name">Alex</p>
+              <p class="oi-testimonials__featured-role">Madrid · BMW M240i</p>
             </div>
           </div>
           <div class="oi-testimonials__featured-stats">
             <div class="oi-testimonials__stat">
               <span class="oi-testimonials__stat-label">Ahorro</span>
-              <span class="oi-testimonials__stat-value oi-testimonials__stat-value--accent oi-num">3.100€</span>
+              <span class="oi-testimonials__stat-value oi-testimonials__stat-value--accent oi-num">6.900€</span>
             </div>
           </div>
         </div>

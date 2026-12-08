@@ -235,6 +235,61 @@ PAGINAS = {
         'seo': 'Orozco Import es una empresa española privada de intermediación especializada en la <strong>importación de Audi desde Alemania</strong>, con más de 9 años de experiencia y más de 400 vehículos importados. Buscamos tu Audi (A3, A4, A5, A6, Q3, Q5 o modelos S y RS), lo revisamos en persona en Alemania antes de que pagues, negociamos el precio, coordinamos el transporte, la ITV y la matriculación con el organismo o la empresa autorizada correspondiente, y te lo entregamos en tu domicilio.',
     },
 }
+
+# Testimonio destacado de cada marca (8/12/2026, Javi): en vez del vídeo del Golf GTI de la home.
+# Mercedes: el vídeo de Francisco (CLA AMG) de la primera landing de SEM (mayo 2026), cargado solo al pulsar.
+# BMW: foto del caso de Alex con su frase hasta que llegue el vídeo que se ha pedido a un cliente de BMW.
+PAGINAS['mercedes']['destacado'] = dict(
+    yt='6RA2EPQknac', nombre='Francisco', rol='Sevilla · Mercedes CLA AMG', ahorro='2.600€',
+    cita='Fran encontró una unidad mejor y más económica que las que yo estaba viendo en España. Me informó del estado completo del vehículo antes de comprarlo y me informó de cada movimiento en el momento. Yo no tuve que preocuparme por nada.')
+PAGINAS['bmw']['destacado'] = dict(
+    img='/bmw/caso-alex-m240i.webp', alt='BMW M240i de Alex importado de Alemania a Madrid', nombre='Alex', rol='Madrid · BMW M240i',
+    ahorro=CASOS_NUEVOS['BMW M240i']['ahorro'], cita=CASOS_NUEVOS['BMW M240i']['frase'] + '.')
+
+
+def destacado(d):
+    """El artículo destacado de testimonios (mismas clases que la home) con un vídeo de YouTube o una foto."""
+    if d.get('yt'):
+        media = f'''<button type="button" class="oi-yt" data-yt="{d['yt']}" aria-label="Reproducir el vídeo: testimonio de {e(d['nombre'])}">
+            <img src="https://i.ytimg.com/vi/{d['yt']}/hqdefault.jpg" alt="Testimonio de {e(d['nombre'])}, cliente de Orozco Import" width="480" height="360" loading="lazy" decoding="async">
+            <span class="oi-yt__play" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+          <script>(function(){{var b=document.currentScript.previousElementSibling;b.addEventListener('click',function(){{var f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+b.getAttribute('data-yt')+'?autoplay=1&rel=0';f.title=b.getAttribute('aria-label');f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';f.setAttribute('allowfullscreen','');f.className='oi-yt__frame';b.replaceWith(f);}});}})();</script>'''
+    else:
+        media = f'<img class="oi-destacado__foto" src="{d["img"]}" alt="{e(d["alt"])}" width="960" height="600" loading="lazy" decoding="async">'
+    return f'''    <article class="oi-testimonials__featured oi-reveal">
+      <div class="oi-testimonials__featured-media">
+        <div class="oi-testimonials__video-embed oi-destacado">
+          {media}
+        </div>
+      </div>
+      <div class="oi-testimonials__featured-content">
+        <svg class="oi-testimonials__quote-mark" viewBox="0 0 60 48" fill="none" aria-hidden="true">
+          <path d="M0 48V28.8c0-6.72 1.92-12.48 5.76-17.28C9.6 6.72 15.36 3.84 23.04 0l3.84 7.68c-4.8 1.92-8.64 4.8-11.52 8.64-2.88 3.84-4.32 7.68-4.8 11.52h16.32V48H0zm37.12 0V28.8c0-6.72 1.92-12.48 5.76-17.28 3.84-4.8 9.6-7.68 17.28-11.52L64 7.68c-4.8 1.92-8.64 4.8-11.52 8.64-2.88 3.84-4.32 7.68-4.8 11.52H64V48H37.12z" fill="currentColor"/>
+        </svg>
+        <blockquote class="oi-testimonials__featured-quote oi-display">
+          {e(d['cita'])}
+        </blockquote>
+        <div class="oi-testimonials__featured-meta">
+          <div class="oi-testimonials__featured-author">
+            <div class="oi-testimonials__featured-avatar oi-testimonials__featured-avatar--letter"><span>{e(d['nombre'][0])}</span></div>
+            <div>
+              <p class="oi-testimonials__featured-name">{e(d['nombre'])}</p>
+              <p class="oi-testimonials__featured-role">{e(d['rol'])}</p>
+            </div>
+          </div>
+          <div class="oi-testimonials__featured-stats">
+            <div class="oi-testimonials__stat">
+              <span class="oi-testimonials__stat-label">Ahorro</span>
+              <span class="oi-testimonials__stat-value oi-testimonials__stat-value--accent oi-num">{d['ahorro']}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+'''
+
+
 # Filtros de la inspección: el coche del ejemplo es el de la foto de fondo del filtro 3 y el del informe
 # (tools/informe_perito.py genera las imágenes). precios = los 5 anuncios del filtro 1, en el orden de la home.
 INSPECCION = {
@@ -478,6 +533,14 @@ def ld(slug, p, url, preguntas):
 
 CSS = '''<style>
 /* Páginas de modelo y marca (tools/marcas.py) */
+.oi-destacado { aspect-ratio: 16 / 10; }
+.oi-destacado__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.oi-yt { position: absolute; inset: 0; border: 0; padding: 0; margin: 0; background: #0F172A; cursor: pointer; overflow: hidden; }
+.oi-yt img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(.7); transition: filter .4s, transform .6s; }
+.oi-yt:hover img { filter: brightness(.55); transform: scale(1.03); }
+.oi-yt__play { position: absolute; top: 50%; left: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(255,255,255,.95); color: #0F172A; display: grid; place-items: center; padding-left: 4px; box-shadow: 0 0 0 8px rgba(255,255,255,.15); }
+.oi-yt:focus-visible { outline: 3px solid #2563EB; outline-offset: -3px; }
+.oi-yt__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .oi-hero__chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
 .oi-hero__chip { font-family: var(--font-mono); font-size: 0.8125rem; color: rgba(255,255,255,0.8); text-decoration: none; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--oi-line-mid); background: rgba(255,255,255,0.03); transition: border-color .2s, color .2s; }
 .oi-hero__chip:hover { color: #fff; border-color: var(--oi-gold); }
@@ -636,6 +699,9 @@ def pagina(slug, p, home):
         car = car[:ca] + '<div class="oi-cases-carousel__track" id="oi-cases-track">\n\n' + '\n\n'.join(cards) + '\n\n        </div>\n      </div>\n      <div class="oi-cases-carousel__nav">' + car[cz:]
         car = uno(car, '<!-- Casos reales — carousel horizontal -->', f'<h3 class="oi-models__title oi-display" style="font-size:clamp(1.5rem,3vw,2.125rem);text-align:center;margin:64px 0 28px">{e(M)} que ya hemos traído</h3>')
         tes = tes[:a] + car + tes[z - len('    <div class="oi-testimonials__footer'):]
+        if p.get('destacado'):
+            fa, fz = entre(tes, '    <article class="oi-testimonials__featured', '    </article>\n')
+            tes = tes[:fa] + destacado(p['destacado']) + tes[fz:]
 
     # ---- inspección: el ejemplo, con un coche de la marca
     ins = uno(b['INSPECCIÓN'], '<section class="oi-inspection">', '<section class="oi-inspection" id="revision">')
