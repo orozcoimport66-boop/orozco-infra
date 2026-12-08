@@ -8,7 +8,8 @@ Uso:
 Sale con código 1 si hay algún fallo. Los avisos no bloquean.
 Revisa: título (≤ 65 caracteres), meta description (110–160), robots, canonical propio, un solo H1,
 Open Graph completo con imagen 1200×630, tarjeta de Twitter, JSON-LD válido (Article, BreadcrumbList y FAQPage),
-imágenes con alt y dimensiones, cabeceras de tabla, enlaces internos que existen en el repositorio
+imágenes con alt y dimensiones, cabeceras de tabla, enlaces internos que existen en el repositorio,
+que cargue Google Tag Manager (si no, GA4 y visitas_diarias no la ven)
 y que la guía esté en el sitemap y en /guias/ cuando se publica.
 """
 import html
@@ -82,6 +83,8 @@ def revisa(ruta, publicar):
         p = os.path.join(RAIZ, h.lstrip('/'))
         if not (os.path.exists(p) or os.path.exists(os.path.join(p, 'index.html'))):
             (fallos if publicar else avisos).append(f'enlace interno a una página que no está en el repositorio: {h}')
+    if 'GTM-TR6JCZZQ' not in s or 'googletagmanager.com/ns.html' not in s:
+        (fallos if publicar else avisos).append('falta Google Tag Manager (GTM-TR6JCZZQ en <head> y el noscript tras <body>): sin él GA4 no cuenta sus visitas')
     if 'class="fran' in s or 'data-campo=' in s:
         (fallos if publicar else avisos).append('quedan huecos de Fran sin rellenar')
 
