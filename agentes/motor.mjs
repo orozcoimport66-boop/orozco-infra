@@ -194,7 +194,15 @@ function catalogo(agenteId, ejecucionId) {
             const e = await rpc('agentes_mobilede_estado', { p_id: busqueda });
             if (e && e.estado === 'ok') {
               // Lista compacta: la respuesta completa (≈5 KB por anuncio) desborda al SDK y el agente no la puede leer.
-              const anuncios = (e.resultado || []).map((a) => ({
+              const filas = e.resultado || [];
+              // Sin resultados, Apify devuelve un aviso («No results found») en vez de anuncios: no es un anuncio vacío.
+              if (!filas.some((a) => a && a.url)) {
+                const aviso = filas.map((a) => a && (a.reason || a.message)).filter(Boolean)[0] || 'sin anuncios';
+                const busquedaUrl = filas.map((a) => a && Array.isArray(a.urls) && a.urls[0] && a.urls[0].url).filter(Boolean)[0];
+                return texto(JSON.stringify({ busqueda, anuncios: [], aviso: `mobile.de no tiene anuncios con esos filtros (${aviso}).`, busqueda_url: busquedaUrl,
+                  que_hacer: 'Prueba a quitar el modelo y poner la versión en query, o a relajar año, km o precio. Ojo: pick-ups y furgonetas pueden estar en mobile.de como vehículo comercial y no salir aquí. Si sigue sin haber nada, entrega lo de AutoScout24 y dilo.' }));
+              }
+              const anuncios = filas.filter((a) => a && a.url).map((a) => ({
                 url: a.url, titulo: a.title, version: a.subTitle, precio: a.priceEur, km: a.mileageKm, matriculacion: a.firstRegistrationDate || a.firstRegistration,
                 cv: a.powerPs, combustible: a.fuelType, cambio: a.transmission, co2: a.co2EmissionsGkm, duenos: a.previousOwners, sin_accidentes: a.accidentFree,
                 danado: a.currentlyDamaged, color: a.color, vendedor: a.sellerName, tipo_vendedor: a.sellerType, ciudad: [a.sellerZip, a.sellerCity].filter(Boolean).join(' '), pais: a.sellerCountry,
