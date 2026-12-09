@@ -2,7 +2,7 @@
  * Se carga ANTES de Google Tag Manager en todas las páginas con GTM.
  * 1. Por defecto todo denegado: Google solo recibe pings sin cookies y estima las conversiones (modo avanzado).
  * 2. Si la persona ya eligió (localStorage «oi_consent», 6 meses), se aplica su elección antes de que cargue GTM.
- * 3. Banner con Aceptar, Rechazar y Configurar (analítica y publicidad por separado), con el mismo peso visual.
+ * 3. Aviso centrado con fondo difuminado: Rechazar y Aceptar del mismo tamaño y «Elegir qué acepto» (analítica y publicidad).
  * 4. Publica en el dataLayer el evento «oi_consent» con oi_ads y oi_analitica, para condicionar el píxel de Meta en GTM.
  * 5. window.oiConsentEstado() → 'granted' | 'denied' | '' (publicidad), que oi-captacion.js manda con el lead.
  * 6. window.oiConsentAbrir() reabre el banner (enlace «Configurar cookies» de /cookies/).
@@ -57,16 +57,24 @@
   var caja = null;
   function cerrar() { if (caja) { caja.remove(); caja = null; } }
 
-  var CSS = '#oi-ck{position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483000;max-width:560px;margin:0 auto;background:#0F172A;color:#E2E8F0;border-radius:16px;padding:18px 18px 16px;border:1px solid #334155;box-shadow:0 20px 50px -20px rgba(15,23,42,.7);font:400 14.5px/1.5 Inter,system-ui,-apple-system,sans-serif}' +
-    '#oi-ck p{margin:0 0 12px}#oi-ck b{color:#fff;font-weight:600}#oi-ck a{color:#60A5FA}' +
-    '#oi-ck .oi-ck__bt{display:flex;gap:8px;flex-wrap:wrap}' +
-    '#oi-ck button{all:unset;box-sizing:border-box;flex:1 1 0;min-width:110px;text-align:center;cursor:pointer;padding:11px 14px;border-radius:10px;font:600 14px/1.2 Inter,system-ui,sans-serif;background:#1E293B;color:#fff;border:1px solid #334155}' +
-    '#oi-ck button:hover{background:#273449}#oi-ck button:focus-visible{outline:2px solid #60A5FA;outline-offset:2px}' +
-    '#oi-ck .oi-ck__cfg{display:none;margin:0 0 12px;border-top:1px solid #334155;padding-top:10px}' +
-    '#oi-ck.cfg .oi-ck__cfg{display:block}' +
-    '#oi-ck label{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}' +
-    '#oi-ck input{all:revert;margin-top:3px;accent-color:#2563EB}' +
-    '#oi-ck small{display:block;color:#94A3B8}';
+  var CSS = '#oi-ck{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:400 15px/1.55 Inter,system-ui,-apple-system,sans-serif}' +
+    '#oi-ck .oi-ck__c{width:100%;max-width:430px;background:#0B1120;color:#CBD5E1;border:1px solid #1E293B;border-radius:18px;padding:22px 22px 16px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}' +
+    '#oi-ck .oi-ck__ico{width:40px;height:40px;border-radius:12px;background:#172554;color:#93C5FD;display:flex;align-items:center;justify-content:center;margin-bottom:14px}' +
+    '#oi-ck h2{all:unset;display:block;color:#fff;font:700 19px/1.3 Poppins,Inter,system-ui,sans-serif;margin:0 0 6px}' +
+    '#oi-ck p{margin:0 0 18px}#oi-ck a{color:#93C5FD;text-decoration:underline}' +
+    '#oi-ck .oi-ck__bt{display:flex;gap:10px}' +
+    '#oi-ck button{all:unset;box-sizing:border-box;flex:1 1 0;text-align:center;cursor:pointer;padding:14px 12px;border-radius:12px;font:600 15px/1.2 Inter,system-ui,sans-serif;color:#fff}' +
+    '#oi-ck .oi-ck__no{border:1px solid #475569;background:transparent}#oi-ck .oi-ck__no:hover{background:#111827}' +
+    '#oi-ck .oi-ck__si{background:#2563EB}#oi-ck .oi-ck__si:hover{background:#1D4ED8}' +
+    '#oi-ck button:focus-visible{outline:2px solid #93C5FD;outline-offset:2px}' +
+    '#oi-ck .oi-ck__elegir{display:block;flex:none;margin:12px auto 0;padding:4px 8px;font:500 13.5px/1.2 Inter,system-ui,sans-serif;color:#94A3B8;text-decoration:underline}' +
+    '#oi-ck .oi-ck__cfg{display:none;margin:0 0 16px;border-top:1px solid #1E293B;padding-top:8px}' +
+    '#oi-ck.cfg .oi-ck__cfg{display:block}#oi-ck.cfg .oi-ck__elegir{display:none}' +
+    '#oi-ck label{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer;color:#E2E8F0}' +
+    '#oi-ck input{all:revert;margin-top:4px;accent-color:#2563EB}' +
+    '#oi-ck small{display:block;color:#94A3B8;font-size:13px}';
+
+  var ICONO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5A9 9 0 1 1 11.5 3a3 3 0 0 0 3.5 3.5 3 3 0 0 0 3.5 3.5 3 3 0 0 0 2.5 2.5z"/><circle cx="8.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="12" cy="15.5" r=".6" fill="currentColor"/><circle cx="16" cy="13" r=".6" fill="currentColor"/><circle cx="8" cy="15" r=".6" fill="currentColor"/></svg>';
 
   function abrir() {
     if (caja) return;
@@ -76,32 +84,31 @@
     }
     caja = document.createElement('div');
     caja.id = 'oi-ck';
-    caja.setAttribute('role', 'dialog');
-    caja.setAttribute('aria-label', 'Preferencias de cookies');
     caja.innerHTML =
-      '<p><b>Cookies.</b> Usamos cookies propias y de Google y Meta para medir las visitas y saber qué anuncios funcionan. ' +
-      'Solo las activamos si nos das permiso. <a href="/cookies/">Más información</a></p>' +
+      '<div class="oi-ck__c" role="dialog" aria-modal="true" aria-labelledby="oi-ck-t">' +
+      '<div class="oi-ck__ico">' + ICONO + '</div>' +
+      '<h2 id="oi-ck-t">Antes de empezar</h2>' +
+      '<p>Usamos cookies para saber qué anuncios nos traen clientes y no enseñarte veinte veces el mismo. Nada más. Tú decides. <a href="/cookies/">Más detalle</a>.</p>' +
       '<div class="oi-ck__cfg">' +
       '<label><input type="checkbox" id="oi-ck-ana"' + (x && x.ana ? ' checked' : '') + '><span>Analítica<small>Contar visitas y ver cómo se usa la web.</small></span></label>' +
       '<label><input type="checkbox" id="oi-ck-ads"' + (x && x.ads ? ' checked' : '') + '><span>Publicidad<small>Medir qué anuncios de Google y Meta traen clientes.</small></span></label>' +
       '</div>' +
       '<div class="oi-ck__bt">' +
-      '<button type="button" data-a="rechazar">Rechazar</button>' +
-      '<button type="button" data-a="config">Configurar</button>' +
-      '<button type="button" data-a="aceptar">Aceptar</button>' +
+      '<button type="button" class="oi-ck__no" data-a="rechazar">Rechazar</button>' +
+      '<button type="button" class="oi-ck__si" data-a="aceptar">Aceptar</button>' +
+      '</div>' +
+      '<button type="button" class="oi-ck__elegir" data-a="config">Elegir qué acepto</button>' +
       '</div>';
     caja.addEventListener('click', function (e) {
       var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
       if (!a) return;
-      if (a === 'aceptar') guardar(true, true);
-      else if (a === 'rechazar') guardar(false, false);
+      if (a === 'aceptar') {
+        if (caja.classList.contains('cfg')) guardar(document.getElementById('oi-ck-ana').checked, document.getElementById('oi-ck-ads').checked);
+        else guardar(true, true);
+      } else if (a === 'rechazar') guardar(false, false);
       else if (a === 'config') {
-        if (caja.classList.contains('cfg')) {
-          guardar(document.getElementById('oi-ck-ana').checked, document.getElementById('oi-ck-ads').checked);
-        } else {
-          caja.classList.add('cfg');
-          e.target.textContent = 'Guardar selección';
-        }
+        caja.classList.add('cfg');
+        var si = caja.querySelector('.oi-ck__si'); if (si) si.textContent = 'Guardar selección';
       }
     });
     document.body.appendChild(caja);
