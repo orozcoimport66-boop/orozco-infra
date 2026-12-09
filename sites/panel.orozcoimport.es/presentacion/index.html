@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Presentación · Orozco Import</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0B0C0E;color:#E6E4DF;font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:grid;grid-template-columns:1fr auto}
+.escena{position:relative;overflow:hidden}
+.marco{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;box-shadow:0 20px 80px rgba(0,0,0,.45)}
+.barra{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(20,22,26,.86);backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.4);transition:opacity .35s;z-index:5}
+.oculta .barra{opacity:0;pointer-events:none}
+.barra button{border:0;background:transparent;border-radius:9px;min-width:40px;height:40px;padding:0 12px;font-size:14px;font-weight:600;color:#D8D6D0}
+.barra button:hover{background:rgba(255,255,255,.08)}
+.barra button[aria-pressed=true]{background:#2F55D4;color:#fff}
+.cuenta{font-size:14px;font-variant-numeric:tabular-nums;color:#A9ADB4;padding:0 10px;min-width:70px;text-align:center}
+.notas{width:min(440px,34vw);background:#15171B;border-left:1px solid #26292F;display:none;flex-direction:column;min-height:0}
+.con-notas .notas{display:flex}
+.notas__cab{padding:16px 20px 10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#93AAFF}
+.notas__txt{flex:1;overflow:auto;padding:0 20px 20px;font-size:17px;line-height:1.55;white-space:pre-wrap;color:#E6E4DF}
+.notas__sig{border-top:1px solid #26292F;padding:12px 20px 16px;font-size:13px;color:#8E939B}
+.estado{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:16px;color:#A9ADB4}
+.estado b{display:block;color:#fff;font-size:20px;margin-bottom:6px}
+/* Ventana de notas para Fran */
+.solo-notas .escena{display:none}
+.solo-notas .app{grid-template-columns:1fr}
+.solo-notas .notas{display:flex;width:auto;border:0}
+.solo-notas .notas__txt{font-size:22px}
+.solo-notas .nav{display:flex;gap:8px;padding:12px 20px;border-top:1px solid #26292F}
+.nav{display:none}
+.nav button{flex:1;height:48px;border-radius:10px;border:1px solid #2C3138;background:#1E2228;font-weight:600}
+@media print{.barra,.notas{display:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="escena" id="escena">
+    <div class="marco" id="marco"></div>
+    <div class="estado" id="estado">Cargando la presentación…</div>
+    <div class="barra" id="barra" hidden>
+      <button id="ant" title="Anterior (←)" aria-label="Anterior">‹</button>
+      <span class="cuenta" id="cuenta">1 / 1</span>
+      <button id="sig" title="Siguiente (→)" aria-label="Siguiente">›</button>
+      <button id="bNotas" title="Notas del orador (N)" aria-pressed="false">Notas</button>
+      <button id="bVentana" title="Abrir las notas en otra ventana para que no se vean al compartir pantalla">Notas aparte</button>
+      <button id="bPantalla" title="Pantalla completa (F)">Pantalla completa</button>
+    </div>
+  </div>
+  <aside class="notas" id="notas">
+    <div class="notas__cab" id="notasCab">Notas para Fran</div>
+    <div class="notas__txt" id="notasTxt"></div>
+    <div class="notas__sig" id="notasSig"></div>
+    <div class="nav"><button id="nAnt">‹ Anterior</button><button id="nSig">Siguiente ›</button></div>
+  </aside>
+</div>
+<script>
+(function () {
+  'use strict';
+  var URL_SB = 'https://lhtequkigdilfldnugco.supabase.co', KEY = 'sb_publishable_Npr_iJetGNfb2xLgPQ0lCw_CPpRRRNk';
+  var q = new URLSearchParams(location.search), token = q.get('t') || '', soloNotas = q.get('modo') === 'notas';
+  var $ = function (id) { return document.getElementById(id); };
+  var diapos = [], actual = 0, canal = null, raiz = null;
+
+  var CSS = ":host{--ink:#101214;--ink2:#1A1D21;--line-d:#2C3138;--bone:#F2F1ED;--stone:#E5E3DD;--card:#FAF9F6;--line:#D6D3CB;--text:#3E434A;--silver:#B3B8BF;--accent:#2F55D4;--accent-l:#93AAFF;--warn:#9A520F;--warn-l:#F2AE67}"
+  + ".lienzo{width:1920px;height:1080px;overflow:hidden;font-family:'Inter',Arial,sans-serif;color:var(--ink);background:var(--bone)}"
+  + ".lienzo *{box-sizing:border-box}.lienzo h1,.lienzo h2,.lienzo h3,.lienzo p,.lienzo ul,.lienzo table{margin:0}"
+  + "section{width:1920px;height:1080px;overflow:hidden;padding:128px;background:var(--bone);display:flex;flex-direction:column;gap:40px}"
+  + "section.dark{background:var(--ink);color:var(--bone)}section.stone{background:var(--stone)}"
+  + "h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;letter-spacing:-0.5px}h1{font-size:120px;line-height:1.0}h2{font-size:76px;line-height:1.05}"
+  + "h3{font-family:'Inter',Arial,sans-serif;font-size:36px;font-weight:600;line-height:1.2}p{font-size:30px;line-height:1.4;color:var(--text)}"
+  + ".dark p{color:var(--silver)}.dark h3{color:var(--bone)}"
+  + ".eyebrow{font-size:24px;font-weight:600;letter-spacing:5px;text-transform:uppercase;color:var(--accent)}.dark .eyebrow{color:var(--accent-l)}"
+  + ".lead{font-size:32px;max-width:1400px}.chips{display:flex;gap:14px;flex-wrap:wrap}"
+  + ".chip{font-size:26px;font-weight:600;background:var(--ink);color:var(--bone);border-radius:40px;padding:10px 24px}.dark .chip{background:#262A30;color:var(--bone)}.chip.alt{background:var(--accent);color:#F7F8FD}"
+  + ".card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:36px;display:flex;flex-direction:column;gap:14px}.dark .card{background:var(--ink2);border:2px solid var(--line-d)}"
+  + ".card p{font-size:30px}.card .k{font-size:24px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--accent)}.dark .card .k{color:var(--accent-l)}"
+  + ".tight .card{padding:30px;gap:12px}.tight .card p{font-size:28px}.card.warn{border-color:#E2C39E;background:#FBF4EA}.card.warn .k{color:var(--warn)}"
+  + ".grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:32px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}"
+  + ".unit{display:grid;grid-template-columns:1.1fr 1fr;gap:56px}.side{display:flex;flex-direction:column;gap:22px}"
+  + ".photo{width:100%;height:460px;object-fit:cover;border-radius:18px;display:block;background:#DAD7CF}"
+  + ".shot{border-radius:18px;object-fit:contain;background:#F7F7F8;border:2px solid var(--line)}.dark .shot{border:2px solid var(--line-d)}"
+  + "ul.list{font-size:30px;line-height:1.45;color:var(--text);padding-left:34px}.dark ul.list{color:var(--silver)}"
+  + ".total{background:var(--ink);border-radius:20px;padding:36px 40px;display:flex;flex-direction:column;gap:10px}.dark .total{background:#1E2228;border:2px solid var(--line-d)}"
+  + ".total .t1{font-size:24px;color:var(--silver)}.total .num{font-family:'Inter',Arial,sans-serif;font-size:76px;font-weight:700;color:#F5F3EF;line-height:1.0;font-variant-numeric:tabular-nums}"
+  + ".total .t2{font-size:24px;color:var(--accent-l)}.total .link{font-size:24px;color:#F5F3EF}.total .link a{color:#F5F3EF}"
+  + ".src{font-size:24px;color:#5A6070}.dark .src{color:var(--silver)}"
+  + "table.t{font-size:30px;color:var(--ink);width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}.dark table.t{color:var(--bone)}"
+  + "table.t th{text-align:left;font-weight:600;color:var(--text);font-size:.85em;padding:14px 16px;border-bottom:2px solid var(--ink)}table.t td{padding:16px;border-bottom:2px solid var(--line)}.dark table.t th{color:var(--silver);border-color:var(--bone)}.dark table.t td{border-color:var(--line-d)}"
+  + "tr.sum{background:#DCE3FA}"
+  + ".step{display:flex;flex-direction:column;gap:10px;border-top:6px solid var(--accent-l);padding-top:22px}.step .n{font-family:'Cormorant Garamond',Georgia,serif;font-size:80px;font-weight:700;color:var(--accent-l);line-height:1.0}"
+  + ".step h3{font-size:32px}.step p{font-size:28px;line-height:1.35}"
+  + ".big{font-family:'Inter',Arial,sans-serif;font-size:64px;font-weight:700;color:var(--accent);line-height:1.0;font-variant-numeric:tabular-nums}.dark .big{color:var(--accent-l)}"
+  + "a{color:inherit}.fade{animation:up 600ms ease both;animation-delay:calc(var(--i,0) * 110ms)}@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}";
+
+  // Mezcla el acento con blanco para la versión clara (fondos oscuros)
+  function aclarar(hex, f) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    var m = function (c) { return Math.round(c + (255 - c) * f); };
+    return '#' + [m(r), m(g), m(b)].map(function (c) { return c.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  // Limpia el HTML: sin scripts, sin manejadores on*, solo enlaces http(s) e imágenes http(s)
+  function limpiar(html) {
+    var doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+    doc.querySelectorAll('script,iframe,object,embed,link,meta,style,form,input,button,textarea,base').forEach(function (n) { n.remove(); });
+    doc.querySelectorAll('*').forEach(function (el) {
+      Array.prototype.slice.call(el.attributes).forEach(function (a) {
+        var n = a.name.toLowerCase(), v = (a.value || '').trim();
+        if (n.indexOf('on') === 0) el.removeAttribute(a.name);
+        else if ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'srcset') && !/^https:\/\//i.test(v)) el.removeAttribute(a.name);
+      });
+      if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+      if (el.tagName === 'IMG') el.setAttribute('referrerpolicy', 'no-referrer');
+    });
+    var s = doc.body.firstChild.querySelector('section');
+    return s ? s.outerHTML : '';
+  }
+
+  function encajar() {
+    var esc = $('escena'), w = esc.clientWidth, h = esc.clientHeight;
+    var k = Math.min(w / 1920, h / 1080);
+    $('marco').style.left = (w / 2) + 'px'; $('marco').style.top = (h / 2) + 'px';
+    $('marco').style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+    $('marco').style.transformOrigin = '50% 50%';
+  }
+
+  function pintar(enviar) {
+    var d = diapos[actual];
+    if (!d) return;
+    if (raiz) {
+      var lienzo = raiz.querySelector('.lienzo');
+      lienzo.innerHTML = d.limpio;
+    }
+    $('cuenta').textContent = (actual + 1) + ' / ' + diapos.length;
+    $('notasCab').textContent = 'Notas para Fran · ' + (actual + 1) + ' / ' + diapos.length;
+    $('notasTxt').textContent = d.notas || 'Sin notas en esta diapositiva.';
+    var s = diapos[actual + 1];
+    $('notasSig').textContent = s ? 'Siguiente: ' + titulo(s) : 'Es la última diapositiva.';
+    if (location.hash !== '#' + (actual + 1)) history.replaceState(null, '', '#' + (actual + 1));
+    if (enviar && canal) canal.postMessage({ ir: actual });
+  }
+  function titulo(d) {
+    var t = new DOMParser().parseFromString(d.limpio, 'text/html');
+    var h = t.querySelector('h1,h2'); return h ? h.textContent.trim().slice(0, 120) : d.id;
+  }
+  function ir(n, enviar) { n = Math.max(0, Math.min(diapos.length - 1, n)); if (n === actual && raiz && raiz.querySelector('section')) return; actual = n; pintar(enviar !== false); }
+
+  function pantalla() {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
+  }
+  function notas(v) {
+    var on = v === undefined ? !document.body.classList.contains('con-notas') : v;
+    document.body.classList.toggle('con-notas', on); $('bNotas').setAttribute('aria-pressed', on ? 'true' : 'false');
+    setTimeout(encajar, 0);
+  }
+
+  var tOcultar;
+  function mostrarBarra() { document.body.classList.remove('oculta'); clearTimeout(tOcultar); tOcultar = setTimeout(function () { document.body.classList.add('oculta'); }, 2500); }
+
+  function iniciar(p) {
+    document.title = p.titulo + ' · Orozco Import';
+    diapos = (p.diapositivas || []).map(function (d) { return { id: d.id, notas: d.notas, limpio: limpiar(d.html || '') }; }).filter(function (d) { return d.limpio; });
+    if (!diapos.length) { $('estado').innerHTML = '<div><b>La presentación está vacía</b></div>'; return; }
+    $('estado').remove();
+    if (soloNotas) {
+      document.body.classList.add('solo-notas');
+    } else {
+      var host = $('marco'); raiz = host.attachShadow({ mode: 'open' });
+      var acento = /^#[0-9a-f]{6}$/i.test(p.acento || '') ? p.acento : '#2F55D4';
+      raiz.innerHTML = '<style>' + CSS + ':host{--accent:' + acento + ';--accent-l:' + aclarar(acento, 0.45) + '}</style><div class="lienzo"></div>';
+      $('barra').hidden = false;
+      encajar(); window.addEventListener('resize', encajar);
+      document.addEventListener('mousemove', mostrarBarra); mostrarBarra();
+    }
+    if ('BroadcastChannel' in window) {
+      canal = new BroadcastChannel('presentacion-' + token);
+      canal.onmessage = function (e) { if (e.data && typeof e.data.ir === 'number') ir(e.data.ir, false); };
+    }
+    var h = parseInt((location.hash || '').slice(1), 10);
+    actual = h > 0 ? Math.min(h - 1, diapos.length - 1) : 0;
+    pintar(false);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!diapos.length) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { e.preventDefault(); ir(actual + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); ir(actual - 1); }
+    else if (k === 'Home') ir(0); else if (k === 'End') ir(diapos.length - 1);
+    else if ((k === 'f' || k === 'F') && !soloNotas) pantalla();
+    else if ((k === 'n' || k === 'N') && !soloNotas) notas();
+  });
+  window.addEventListener('hashchange', function () { var h = parseInt((location.hash || '').slice(1), 10); if (h > 0 && diapos.length) ir(h - 1); });
+  $('ant').onclick = function () { ir(actual - 1); }; $('sig').onclick = function () { ir(actual + 1); };
+  $('nAnt').onclick = function () { ir(actual - 1); }; $('nSig').onclick = function () { ir(actual + 1); };
+  $('bNotas').onclick = function () { notas(); };
+  $('bPantalla').onclick = pantalla;
+  $('bVentana').onclick = function () {
+    notas(false);
+    window.open(location.pathname + '?t=' + encodeURIComponent(token) + '&modo=notas#' + (actual + 1), 'notas-' + token, 'width=520,height=760');
+  };
+
+  if (!/^[0-9a-f]{40,}$/i.test(token)) { $('estado').innerHTML = '<div><b>Enlace no válido</b>Pide a Fran el enlace correcto.</div>'; return; }
+  fetch(URL_SB + '/rest/v1/rpc/presentacion_ver', {
+    method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token })
+  }).then(function (r) { return r.json(); }).then(function (p) {
+    if (!p || !p.diapositivas) { $('estado').innerHTML = '<div><b>No encuentro esta presentación</b>Puede que el enlace haya cambiado.</div>'; return; }
+    iniciar(p);
+  }).catch(function () { $('estado').innerHTML = '<div><b>No se pudo cargar</b>Revisa la conexión y recarga la página.</div>'; });
+})();
+</script>
+</body>
+</html>
