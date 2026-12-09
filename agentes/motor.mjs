@@ -296,6 +296,105 @@ function catalogo(agenteId, ejecucionId) {
       { sql: z.string().describe('La consulta SELECT') },
       async ({ sql }) => { try { return texto(await rpc('agentes_sql_lectura', { p_agente: agenteId, q: sql })); } catch (e) { return fallo(e); } },
     ),
+    // ---------- Presentador ----------
+    calcular_total: tool(
+      'calcular_total',
+      'Calcula el total puesto en casa de una unidad con la fórmula de Fran (precio − negociación + costes fijos 3.272,98 + impuesto de matriculación, IVA si cuenta como nuevo, ITP si es de particular). Devuelve total, total_sin_negociar, iedmt y avisos. Usa SIEMPRE estos números en las diapositivas.',
+      {
+        precio: z.number().describe('Precio del anuncio en euros'),
+        matriculacion: z.string().describe('Primera matriculación, AAAA-MM'),
+        km: z.number().int(),
+        co2: z.number().int().optional().describe('CO2 WLTP en g/km'),
+        enchufable: z.boolean().optional().describe('true si es híbrido enchufable o eléctrico'),
+        valor_hacienda: z.number().optional().describe('Valor de la tabla iedmt_vehiculos (estimado)'),
+        particular: z.boolean().optional().describe('true si lo vende un particular'),
+        negociacion: z.number().optional().describe('Por defecto 750'),
+        precio_neto: z.number().optional().describe('Solo si cuenta como nuevo y el anuncio da el neto'),
+      },
+      async (a) => {
+        try {
+          const m = String(a.matriculacion).match(/^(\d{4})-(\d{1,2})/) || String(a.matriculacion).match(/^(\d{1,2})\/(\d{4})/);
+          if (!m) throw new Error('matriculacion tiene que ser AAAA-MM');
+          const [y, mo] = m[1].length === 4 ? [m[1], m[2]] : [m[2], m[1]];
+          return texto(await rpc('presentacion_total', {
+            p_precio: a.precio, p_matriculacion: `${y}-${String(mo).padStart(2, '0')}-01`, p_km: a.km, p_co2: a.co2 ?? null,
+            p_enchufable: a.enchufable ?? false, p_valor_hacienda: a.valor_hacienda ?? null, p_particular: a.particular ?? false,
+            p_negociacion: a.negociacion ?? 750, p_precio_neto: a.precio_neto ?? null,
+          }));
+        } catch (e) { return fallo(e); }
+      },
+    ),
+    fotos_anuncio: tool(
+      'fotos_anuncio',
+      'Te enseña las primeras fotos (hasta 6) de un anuncio de AutoScout24 para que elijas la mejor vista exterior del coche real. Devuelve cada foto con su número y su dirección grande, que luego pasas a subir_foto.',
+      { url: z.string().describe('Enlace del anuncio (https://www.autoscout24.es/anuncios/...)') },
+      async ({ url }) => {
+        try {
+          const pp = await as24Pagina(url, ejecucionId);
+          const d = pp.listingDetails || pp;
+          const bases = [...new Set((JSON.stringify(d.images || d.ocsImagesA || []).match(/https:\/\/prod\.pictures\.autoscout24\.net\/listing-images\/[^"\\/\s]+?\.jpg/g) || []))].slice(0, 6);
+          if (!bases.length) return texto('Este anuncio no trae fotos legibles: la diapositiva irá sin foto y se lo dices a Fran.');
+          const contenido = [{ type: 'text', text: JSON.stringify(bases.map((b, i) => ({ n: i + 1, grande: `${b}/1280x960.jpg` }))) }];
+          for (const [i, b] of bases.entries()) {
+            try {
+              const r = await fetch(`${b}/720x540.jpg`, { signal: AbortSignal.timeout(20000) });
+              if (!r.ok) continue;
+              const buf = Buffer.from(await r.arrayBuffer());
+              contenido.push({ type: 'text', text: `Foto ${i + 1}` }, { type: 'image', data: buf.toString('base64'), mimeType: 'image/jpeg' });
+            } catch { /* foto que no carga: se salta */ }
+          }
+          return { content: contenido };
+        } catch (e) { return fallo(e); }
+      },
+    ),
+    subir_foto: tool(
+      'subir_foto',
+      'Descarga una foto de AutoScout24 (la dirección grande que te dio fotos_anuncio) y la guarda en nuestro almacén. Devuelve la dirección pública que va en el src de la diapositiva.',
+      { url: z.string().describe('Dirección grande de la foto (prod.pictures.autoscout24.net/…/1280x960.jpg)'), lead_id: z.string(), nombre: z.string().describe('Nombre corto, p. ej. op1') },
+      async (a) => {
+        try {
+          const u = new URL(a.url);
+          if (u.hostname !== 'prod.pictures.autoscout24.net') throw new Error('Solo fotos de prod.pictures.autoscout24.net');
+          if (!/^[0-9a-f-]{36}$/i.test(a.lead_id)) throw new Error('lead_id no válido');
+          const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
+          if (!r.ok) throw new Error(`La foto respondió ${r.status}`);
+          const tipo = r.headers.get('content-type') || 'image/jpeg';
+          if (!tipo.startsWith('image/')) throw new Error('No es una imagen');
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length > 8 * 1024 * 1024) throw new Error('Foto demasiado grande');
+          const nombre = String(a.nombre).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'foto';
+          const ruta = `presentaciones/${a.lead_id}/${nombre}-${Date.now()}.jpg`;
+          const s = await fetch(`${SUPA}/storage/v1/object/publico/${ruta}`, {
+            method: 'POST',
+            headers: { apikey: CLAVE, ...(CLAVE.startsWith('eyJ') ? { Authorization: `Bearer ${CLAVE}` } : {}), 'Content-Type': tipo, 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000' },
+            body: buf, signal: AbortSignal.timeout(30000),
+          });
+          if (!s.ok) throw new Error(`No se pudo guardar la foto (${s.status}): ${(await s.text()).slice(0, 200)}`);
+          return texto({ src: `${SUPA}/storage/v1/object/public/publico/${ruta}` });
+        } catch (e) { return fallo(e); }
+      },
+    ),
+    guardar_presentacion: tool(
+      'guardar_presentacion',
+      'Guarda la presentación del lead (o la rehace: se mantiene el enlace y sube la versión), deja una nota en su ficha y avisa a Fran en Slack con el enlace, las unidades y los puntos a confirmar.',
+      {
+        lead_id: z.string(),
+        videollamada_id: z.number().int().optional(),
+        titulo: z.string().describe('Nombre · coche, p. ej. «Damián · Audi A4 Avant automático»'),
+        acento: z.string().optional().describe('Color de acento #RRGGBB'),
+        diapositivas: z.array(z.object({ id: z.string(), html: z.string().describe('Un único <section>…</section>'), notas: z.string() })).min(6).max(14),
+        unidades: z.array(z.object({ nombre: z.string(), total: z.string().describe('Total puesto en casa, formato 25.017'), enlace: z.string().optional() })),
+        puntos_confirmar: z.string().describe('Lista corta para Fran, una línea por punto'),
+      },
+      async (a) => {
+        try {
+          return texto(await rpc('agentes_guardar_presentacion', {
+            p_agente: agenteId, p_lead: a.lead_id, p_videollamada: a.videollamada_id ?? null, p_titulo: a.titulo, p_acento: a.acento || '#2F55D4',
+            p_diapositivas: a.diapositivas, p_unidades: a.unidades, p_puntos: a.puntos_confirmar, p_ejecucion: ejecucionId,
+          }));
+        } catch (e) { return fallo(e); }
+      },
+    ),
     guardar_revision_semanal: tool(
       'guardar_revision_semanal',
       'Guarda tu informe semanal en revisiones_semanales para la semana indicada (el lunes de la semana analizada). Si ya guardaste antes un bloque tuyo esa semana, lo sustituye. No toca lo que hayan escrito otros.',
@@ -330,6 +429,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
   if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
   if (acc.includes('mobilede')) nombres.add('ver_anuncio_mobilede');
+  if (acc.includes('presentar')) for (const h of ['calcular_total', 'fotos_anuncio', 'subir_foto', 'guardar_presentacion', 'ver_anuncio_autoscout']) nombres.add(h);
   if (acc.includes('agendar')) { nombres.add('huecos_videollamada'); nombres.add('guardar_enlace_videollamada'); }
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
@@ -417,7 +517,7 @@ async function ejecutar(agenteId, { ejecucionId = null, disparador = 'horario', 
           permissionMode: 'dontAsk',
           settingSources: [],
           maxTurns: 80,
-          maxBudgetUsd: MAX_USD,
+          maxBudgetUsd: Number(ficha.permisos?.max_usd) > 0 ? Math.min(Number(ficha.permisos.max_usd), 10) : MAX_USD,
           cwd: TRABAJO,
           abortController: parar,
         },
