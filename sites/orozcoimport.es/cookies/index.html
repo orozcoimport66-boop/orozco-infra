@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="/js/oi-consent.js?v=1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Política de Cookies — Orozco Import</title>
@@ -122,7 +123,7 @@
   <main class="legal-content">
 
     <h1>Política de Cookies</h1>
-    <span class="legal-date">Última actualización: octubre de 2026</span>
+    <span class="legal-date">Última actualización: diciembre de 2026</span>
 
     <h2>1. ¿Qué son las cookies?</h2>
     <p>Las cookies son pequeños archivos de texto que los sitios web almacenan en el dispositivo del usuario al visitarlos. Permiten recordar información sobre la visita, lo que hace que la siguiente visita sea más cómoda y el sitio sea más útil.</p>
@@ -172,13 +173,33 @@
           <td>Recordar desde qué anuncio o enlace llegaste hasta que envías el formulario. No identifica a la persona y se borra al cerrar el navegador.</td>
           <td>Sesión</td>
         </tr>
+        <tr>
+          <td>_fbp, _fbc</td>
+          <td>Publicidad (Meta: Facebook e Instagram)</td>
+          <td>Medir qué anuncios de Meta traen visitas y solicitudes.</td>
+          <td>90 días</td>
+        </tr>
+        <tr>
+          <td>oi_atribucion_30d</td>
+          <td>Técnica (almacenamiento local, propia)</td>
+          <td>Recordar el último anuncio o enlace por el que llegaste, si vuelves en los 30 días siguientes. No identifica a la persona.</td>
+          <td>30 días</td>
+        </tr>
+        <tr>
+          <td>oi_consent</td>
+          <td>Técnica (almacenamiento local, propia)</td>
+          <td>Guardar tu elección sobre las cookies para no volver a preguntarte.</td>
+          <td>6 meses</td>
+        </tr>
       </tbody>
     </table>
 
     <div class="legal-divider"></div>
 
     <h2>3. Cómo gestionar las cookies</h2>
-    <p>Puedes permitir, bloquear o eliminar las cookies instaladas en tu dispositivo desde la configuración de tu navegador:</p>
+    <p>Las cookies de analítica y de publicidad solo se activan si nos das permiso en el aviso de cookies. Sin tu permiso, Google y Meta reciben como mucho señales sin cookies y sin datos que te identifiquen. Puedes cambiar tu elección cuando quieras:</p>
+    <p><button type="button" onclick="window.oiConsentAbrir&&window.oiConsentAbrir()" style="cursor:pointer;padding:10px 18px;border-radius:10px;border:0;background:#2563EB;color:#fff;font:600 15px/1 Inter,system-ui,sans-serif">Configurar cookies</button></p>
+    <p>También puedes permitir, bloquear o eliminar las cookies instaladas en tu dispositivo desde la configuración de tu navegador:</p>
     <ul>
       <li><a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener">Google Chrome</a></li>
       <li><a href="https://support.mozilla.org/es/kb/habilitar-y-deshabilitar-cookies-sitios-web-rastrear-preferencias" target="_blank" rel="noopener">Mozilla Firefox</a></li>

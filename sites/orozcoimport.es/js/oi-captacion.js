@@ -12,6 +12,7 @@
  * 10. API de conversiones de Meta (25/11/2026, Lab MED-24): cada envío lleva un event_id que comparte con el
  *     píxel de la página de gracias (Meta deduplica navegador y servidor), las cookies _fbp y _fbc del píxel
  *     y la URL de entrada. También guarda gbraid y wbraid (clics de Google en iPhone) para la fase de Google.
+ * 11. Consentimiento de publicidad del banner de cookies (consent_ads), para subir a Google y Meta solo lo consentido.
  */
 (function () {
   var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'gbraid', 'wbraid'];
@@ -196,6 +197,8 @@
     d.fbp = galleta('_fbp');
     d.fbc = galleta('_fbc') || (a.fbclid ? 'fb.1.' + (a.fbclid_t || Date.now()) + '.' + a.fbclid : '');
     d.url_entrada = a.url || '';
+    // 11. Consentimiento de publicidad del banner (oi-consent.js, Lab MED-27): 'granted', 'denied' o '' si no eligió.
+    d.consent_ads = (typeof window.oiConsentEstado === 'function') ? window.oiConsentEstado() : '';
     // Mismas reglas que el panel (tipo_lead y es_lead_setting): A = 25.000 € o más sin estar valorando,
     // Setting = A o B de 15.000 a 25.000 €.
     var valorando = d.stage === 'evaluating';
