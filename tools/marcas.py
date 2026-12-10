@@ -88,8 +88,8 @@ def faq_phev(M):
 PAGINAS = {
     'golf-gti': {
         'M': 'Golf GTI', 'corto': 'GTI', 'largo': 'Volkswagen Golf GTI', 'ejemplo': 'Golf GTI Performance',
-        'title': 'Golf GTI de Alemania: revisado en persona (2026) | Orozco Import',
-        'description': 'Tu Golf GTI de Alemania, revisado en persona por un perito antes de que pagues. Clientes que ahorraron de 2.400 € a 3.500 €. Performance, Clubsport y TCR.',
+        'title': 'Importar un Golf GTI de Alemania (2026) | Orozco Import',
+        'description': 'Importar un Golf GTI de Alemania: un perito lo revisa en persona antes de que pagues y lo recibes en tu puerta. Pagas al vendedor, nunca a nosotros.',
         'og_title': 'Importa tu Golf GTI de Alemania con alguien que mira por ti', 'og_image': 'og/golf-gti.jpg',
         'eyebrow': 'Especialistas en Golf GTI · desde 2017',
         'h1': 'Importa tu Golf GTI de Alemania', 'h1_em': 'con alguien que mira por ti.',
@@ -123,7 +123,7 @@ PAGINAS = {
                  'Hemos traído las tres. El <strong>GTI Performance</strong> es el más fácil de encontrar y el más equilibrado para el día a día. El <strong>Clubsport</strong> y el <strong>TCR</strong> son las versiones más potentes y las que menos se ven en España, y es ahí donde Alemania marca más diferencia en oferta y precio. Si nos dices cómo vas a usar el coche, te ayudamos a elegir.'),
                 ('¿Golf GTI Mk7, Mk7.5 o Mk8: cuál buscar en Alemania?',
                  'Los tres se encuentran en Alemania con mucha más oferta que en España. El <strong>Mk7</strong> (2013-2017) y el <strong>Mk7.5</strong> (2017-2020) son los que mejor relación precio-equipamiento tienen hoy de segunda mano. El <strong>Mk8</strong> (desde 2020) es la generación actual: si buscas un GTI con pocos kilómetros, es el que más unidades tiene en Alemania. Dinos tu presupuesto y los kilómetros que aceptas y te decimos qué generación y versión encaja.'),
-                FAQ_PAGO, FAQ_COSTES,
+                FAQ_PAGO, 'COSTES',
                 ('¿Qué se revisa en la inspección y qué pasa si no cumple?',
                  'Cada GTI pasa por tres filtros: el anuncio y el vendedor, la documentación y el historial de accidentes en Europa, y la revisión en persona de un perito en Alemania, con más de <span class="oi-num">200</span> puntos. <strong>De cada <span class="oi-num">5</span> candidatos, <span class="oi-num">4</span> se quedan por el camino.</strong> Si no cumple, no te lo proponemos.'),
                 FAQ_PLAZO],
