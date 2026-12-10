@@ -3,7 +3,8 @@
  * 1. Por defecto todo denegado: Google solo recibe pings sin cookies y estima las conversiones (modo avanzado).
  * 2. Si la persona ya eligió (localStorage «oi_consent», 6 meses), se aplica su elección antes de que cargue GTM.
  * 3. Aviso centrado con fondo difuminado: Rechazar y Aceptar del mismo tamaño y «Elegir qué acepto» (analítica y publicidad).
- * 4. Publica en el dataLayer el evento «oi_consent» con oi_ads y oi_analitica, para condicionar el píxel de Meta en GTM.
+ * 4. Publica en el dataLayer «oi_consent» (con oi_ads y oi_analitica) y, si hay permiso, «oi_consent_analitica» y «oi_consent_ads»:
+ *    en GTM, Clarity se activa con el primero y el píxel de Meta con el segundo.
  * 5. window.oiConsentEstado() → 'granted' | 'denied' | '' (publicidad), que oi-captacion.js manda con el lead.
  * 6. window.oiConsentAbrir() reabre el banner (enlace «Configurar cookies» de /cookies/).
  */
@@ -40,6 +41,8 @@
   var elegido = leer();
   if (elegido) gtag('consent', 'update', estado(elegido));
   w.dataLayer.push({ event: 'oi_consent', oi_ads: !!(elegido && elegido.ads), oi_analitica: !!(elegido && elegido.ana), oi_eleccion: !!elegido });
+  if (elegido && elegido.ana) w.dataLayer.push({ event: 'oi_consent_analitica' });
+  if (elegido && elegido.ads) w.dataLayer.push({ event: 'oi_consent_ads' });
 
   w.oiConsentEstado = function () {
     var x = leer();
@@ -51,6 +54,8 @@
     try { localStorage.setItem(CLAVE, JSON.stringify(x)); } catch (e) {}
     gtag('consent', 'update', estado(x));
     w.dataLayer.push({ event: 'oi_consent', oi_ads: x.ads, oi_analitica: x.ana, oi_eleccion: true });
+    if (x.ana) w.dataLayer.push({ event: 'oi_consent_analitica' });
+    if (x.ads) w.dataLayer.push({ event: 'oi_consent_ads' });
     cerrar();
   }
 
