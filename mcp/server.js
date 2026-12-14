@@ -123,7 +123,7 @@ const provider = {
     const a = state.access[sha256(token)];
     // InvalidTokenError → 401 + WWW-Authenticate: así Claude renueva el token solo.
     // Con un Error genérico el SDK devolvía 500 y la conexión fallaba (502) al caducar el token cada 8 h.
-    if (!a || a.exp < now()) throw new InvalidTokenError('Token no válido o caducado');
+    if (!a || a.exp < now()) throw new InvalidTokenError('Token no valido o caducado');
     return { token, clientId: a.clientId, scopes: a.scopes, expiresAt: a.exp };
   },
   async revokeToken(_client, { token }) {
