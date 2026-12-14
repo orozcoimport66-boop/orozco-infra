@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
-import { InvalidRequestError, InvalidGrantError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
+import { InvalidRequestError, InvalidGrantError, InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://mcp.orozcoimport.es').replace(/\/$/, '');
 const PORT = Number(process.env.PORT || 8787);
@@ -121,7 +121,9 @@ const provider = {
   },
   async verifyAccessToken(token) {
     const a = state.access[sha256(token)];
-    if (!a || a.exp < now()) throw new Error('Token no válido o caducado');
+    // InvalidTokenError → 401 + WWW-Authenticate: así Claude renueva el token solo.
+    // Con un Error genérico el SDK devolvía 500 y la conexión fallaba (502) al caducar el token cada 8 h.
+    if (!a || a.exp < now()) throw new InvalidTokenError('Token no válido o caducado');
     return { token, clientId: a.clientId, scopes: a.scopes, expiresAt: a.exp };
   },
   async revokeToken(_client, { token }) {
