@@ -130,6 +130,24 @@ function catalogo(agenteId, ejecucionId) {
       { lead_id: z.string(), inicio: z.string().describe('AAAA-MM-DDTHH:MI en hora de Madrid, uno de huecos_videollamada'), resumen: z.string().describe('3 líneas para Fran: qué busca y presupuesto real, unidad elegida, dudas') },
       async (a) => { try { return texto(await rpc('agentes_agendar_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_inicio: a.inicio, p_resumen: a.resumen, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
     ),
+    mover_videollamada: tool(
+      'mover_videollamada',
+      'Mueve a otro día u hora la videollamada agendada del lead (cuando el lead o Fran piden cambiarla). Mueve también el evento del calendario de Fran (mismo enlace de Meet), reprograma el recordatorio y avisa a Fran. Después confírmale al lead la nueva hora.',
+      { lead_id: z.string(), inicio: z.string().describe('Nueva hora: AAAA-MM-DDTHH:MI en hora de Madrid, uno de huecos_videollamada'), motivo: z.string().describe('Por qué se mueve, en una línea') },
+      async (a) => { try { return texto(await rpc('agentes_mover_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_inicio: a.inicio, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
+    cancelar_videollamada: tool(
+      'cancelar_videollamada',
+      'Cancela la videollamada agendada del lead (cuando el lead o Fran la anulan). Borra el evento del calendario de Fran, anula el recordatorio, libera el hueco y avisa a Fran.',
+      { lead_id: z.string(), motivo: z.string().describe('Por qué se cancela, en una línea') },
+      async (a) => { try { return texto(await rpc('agentes_cancelar_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_motivo: a.motivo, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
+    resultado_videollamada: tool(
+      'resultado_videollamada',
+      'Registra qué pasó con una videollamada ya pasada cuando Fran te lo dice en el hilo del lead: hecha, no_show (no se presentó) o cancelada.',
+      { lead_id: z.string(), resultado: z.enum(['hecha', 'no_show', 'cancelada']), nota: z.string().optional() },
+      async (a) => { try { return texto(await rpc('agentes_resultado_videollamada', { p_agente: agenteId, p_lead: a.lead_id, p_resultado: a.resultado, p_nota: a.nota ?? null, p_ejecucion: ejecucionId })); } catch (e) { return fallo(e); } },
+    ),
     guardar_enlace_videollamada: tool(
       'guardar_enlace_videollamada',
       'Guarda en la ficha el enlace de Google Meet de la videollamada agendada del lead (Fran te lo pasa en el hilo de Slack). Después mándaselo al lead con enviar_whatsapp_lead.',
@@ -430,7 +448,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
   if (acc.includes('mobilede')) nombres.add('ver_anuncio_mobilede');
   if (acc.includes('presentar')) for (const h of ['calcular_total', 'fotos_anuncio', 'subir_foto', 'guardar_presentacion', 'ver_anuncio_autoscout']) nombres.add(h);
-  if (acc.includes('agendar')) { nombres.add('huecos_videollamada'); nombres.add('guardar_enlace_videollamada'); }
+  if (acc.includes('agendar')) { for (const h of ['huecos_videollamada', 'guardar_enlace_videollamada', 'mover_videollamada', 'cancelar_videollamada', 'resultado_videollamada']) nombres.add(h); }
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
   if ((p.editar || []).includes('revisiones_semanales')) nombres.add('guardar_revision_semanal');
   return [...nombres];
