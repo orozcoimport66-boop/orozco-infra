@@ -4,7 +4,7 @@
 <script src="/js/oi-consent.js?v=3"></script>
     <!-- Etapa del lead para Tag Manager (antes de cargar GTM).
          lead_cuenta = false solo para "Estoy valorando si merece la pena importar".
-         lead_valor: facturación media por lead según el CRM (oct 2026). -->
+         lead_valor: valor por presupuesto para la puja de Google Ads (15/12/2026). -->
 <script>
 window.dataLayer = window.dataLayer || [];
 (function () {
@@ -12,11 +12,12 @@ window.dataLayer = window.dataLayer || [];
   try { s = sessionStorage.getItem('oi_lead_stage') || ''; } catch (e) {}
   var m = {};
   try { m = JSON.parse(sessionStorage.getItem('oi_lead_meta') || '{}') || {}; } catch (e) {}
-  var valores = { decided: 75, undecided: 37, evaluating: 0 };
+  // Valor para Google Ads por presupuesto (15/12/2026, Javi): A 300, B de 15k o más 80, menos de 15k o sin presupuesto 10, valorando 0 (no cuenta).
+  var valorLead = s === 'evaluating' ? 0 : (m.cualificado === true ? 300 : (m.setting === true ? 80 : 10));
   window.dataLayer.push({
     lead_stage: s || 'desconocido',
     lead_cuenta: s !== 'evaluating',
-    lead_valor: s in valores ? valores[s] : 50,
+    lead_valor: valorLead,
     // API de conversiones de Meta (MED-24): mismo event_id que el envío por servidor
     lead_event_id: m.event_id || '',
     lead_cualificado: m.cualificado === true,

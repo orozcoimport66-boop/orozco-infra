@@ -16,8 +16,9 @@ window.dataLayer = window.dataLayer || [];
   try { s = sessionStorage.getItem('oi_lead_stage') || ''; } catch (e) {}
   var m = {};
   try { m = JSON.parse(sessionStorage.getItem('oi_lead_meta') || '{}') || {}; } catch (e) {}
-  var valores = { decided: 75, undecided: 37, evaluating: 0 };
-  window.dataLayer.push({ lead_stage: s || 'desconocido', lead_cuenta: s !== 'evaluating', lead_valor: s in valores ? valores[s] : 50, lead_oferta: 'importar', lead_event_id: m.event_id || '', lead_cualificado: m.cualificado === true, lead_setting: m.setting === true });
+  // Valor para Google Ads por presupuesto (15/12/2026, Javi): A 300, B de 15k o más 80, menos de 15k o sin presupuesto 10, valorando 0 (no cuenta).
+  var valorLead = s === 'evaluating' ? 0 : (m.cualificado === true ? 300 : (m.setting === true ? 80 : 10));
+  window.dataLayer.push({ lead_stage: s || 'desconocido', lead_cuenta: s !== 'evaluating', lead_valor: valorLead, lead_oferta: 'importar', lead_event_id: m.event_id || '', lead_cualificado: m.cualificado === true, lead_setting: m.setting === true });
   if (!/^pre\.|localhost|127\.0\.0\.1/.test(location.hostname) && !/prueba=1/.test(location.search)) {
     window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
     var j = document.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TR6JCZZQ';
