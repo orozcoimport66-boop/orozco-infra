@@ -447,6 +447,7 @@ export function herramientasDe(ficha, equipo = [], bandeja = []) {
   for (const [k, h] of Object.entries(ACCIONES)) if (acc.includes(k)) nombres.add(h);
   if (acc.includes('autoscout')) nombres.add('ver_anuncio_autoscout');
   if (acc.includes('mobilede')) nombres.add('ver_anuncio_mobilede');
+  if (acc.includes('calcular')) nombres.add('calcular_total');
   if (acc.includes('presentar')) for (const h of ['calcular_total', 'fotos_anuncio', 'subir_foto', 'guardar_presentacion', 'ver_anuncio_autoscout']) nombres.add(h);
   if (acc.includes('agendar')) { for (const h of ['huecos_videollamada', 'guardar_enlace_videollamada', 'mover_videollamada', 'cancelar_videollamada', 'resultado_videollamada']) nombres.add(h); }
   if ((p.ver || []).length || (p.editar || []).length) nombres.add('consulta_sql');
