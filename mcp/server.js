@@ -1,6 +1,7 @@
 // Orozco Import — conector MCP de archivos.
 // Da a Claude herramientas SOLO sobre SITES_ROOT (/srv/sites): leer, escribir, mover, borrar,
-// descargar y restaurar versiones. No ejecuta comandos. Acceso con OAuth + contraseña.
+// descargar y restaurar versiones. No ejecuta comandos: para actualizar el motor de agentes deja una petición
+// que atiende un servicio de root aparte (server/actualizar), que solo instala commits de main. Acceso con OAuth + contraseña.
 import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -451,6 +452,33 @@ function buildServer() {
       } catch (e) { res.errores.push({ ruta: f.ruta, error: e.message }); }
     }
     return ok({ commit, total: archivos.length, ...Object.fromEntries(Object.entries(res).map(([k, v]) => [k, v.length])), detalle: res });
+  }));
+
+  server.registerTool('actualizar_motor_agentes', {
+    title: 'Actualizar el motor de agentes', annotations: { ...RW, openWorldHint: true },
+    description: `Actualiza el motor de agentes del servidor al commit indicado de ${GH_REPO}. Solo acepta commits que ya estén en la rama main `
+      + 'y solo ejecuta server/install-agentes.sh de ese commit (lo hace un servicio de root aparte: este conector no ejecuta nada). '
+      + 'Tarda 1-3 minutos y devuelve el resultado y el final del registro de instalación.',
+    inputSchema: { commit: z.string().regex(/^[a-f0-9]{7,40}$/).describe('Commit de main a instalar') },
+  }, wrap(async ({ commit }) => {
+    const dir = path.join(DATA_DIR, 'actualizar');
+    if (!fs.existsSync(dir)) throw new Error('El actualizador no está instalado en el servidor (server/install-actualizador.sh)');
+    const pet = path.join(dir, 'peticion.json');
+    const res = path.join(dir, 'resultado.json');
+    if (fs.existsSync(pet) || fs.existsSync(path.join(dir, 'procesando.json'))) throw new Error('Ya hay una actualización en marcha: espera a que termine');
+    const id = crypto.randomBytes(9).toString('base64url');
+    await fsp.writeFile(pet + '.tmp', JSON.stringify({ id, componente: 'agentes', commit }), { mode: 0o640 });
+    await fsp.rename(pet + '.tmp', pet);
+    await audit({ op: 'actualizar_motor_agentes', commit, id });
+    const limite = Date.now() + 300000;
+    while (Date.now() < limite) {
+      await new Promise((r) => setTimeout(r, 3000));
+      try {
+        const r = JSON.parse(await fsp.readFile(res, 'utf8'));
+        if (r.id === id) { await audit({ op: 'actualizar_motor_agentes_fin', commit, id, ok: r.ok }); return ok(r); }
+      } catch { /* aún no hay resultado */ }
+    }
+    return ok({ id, commit, ok: null, mensaje: 'Sigue instalándose tras 5 minutos: vuelve a mirar el motor en un rato' });
   }));
 
   return server;

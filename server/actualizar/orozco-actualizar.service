@@ -1,0 +1,7 @@
+[Unit]
+Description=Orozco Import - actualiza el motor de agentes a un commit de main
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/orozco-actualizar
+TimeoutStartSec=600

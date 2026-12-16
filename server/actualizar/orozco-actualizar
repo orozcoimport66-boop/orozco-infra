@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Actualizador del motor de agentes, a petición del conector MCP (que no puede ejecutar nada).
+# El MCP deja /var/lib/orozco-mcp/actualizar/peticion.json con {"id","componente":"agentes","commit"}.
+# Este script (root, lanzado por orozco-actualizar.path) solo acepta commits que estén en la rama main del repo
+# y solo ejecuta server/install-agentes.sh de ese commit. Deja el resultado en resultado.json para el MCP.
+set -uo pipefail
+REPO="orozcoimport66-boop/orozco-infra"
+DIR=/var/lib/orozco-mcp/actualizar
+P="$DIR/peticion.json"; R="$DIR/resultado.json"; LOG="$DIR/ultimo.log"
+[ -f "$P" ] || exit 0
+mv -f "$P" "$DIR/procesando.json"
+leer() { node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);process.stdout.write(String(j[process.argv[1]]??""))}catch{}})' "$1" < "$DIR/procesando.json"; }
+ID="$(leer id)"; COMP="$(leer componente)"; COMMIT="$(leer commit)"
+resultado() {
+  local ok="$1" msg="$2"
+  TAIL="$(tail -n 25 "$LOG" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')"
+  node -e 'const [id,commit,ok,msg,tail]=process.argv.slice(1);process.stdout.write(JSON.stringify({id,commit,ok:ok==="1",mensaje:msg,log:tail,fin:new Date().toISOString()}))' \
+    "$ID" "$COMMIT" "$ok" "$msg" "$TAIL" > "$R.tmp"
+  chown mcp:mcp "$R.tmp"; mv -f "$R.tmp" "$R"; rm -f "$DIR/procesando.json"
+}
+: > "$LOG"
+[[ "$ID" =~ ^[A-Za-z0-9_-]{6,64}$ ]] || { resultado 0 "Petición sin id válido"; exit 0; }
+[ "$COMP" = "agentes" ] || { resultado 0 "Solo se puede actualizar el motor de agentes"; exit 0; }
+[[ "$COMMIT" =~ ^[a-f0-9]{7,40}$ ]] || { resultado 0 "Commit no válido"; exit 0; }
+EST="$(curl -fsS -m 30 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/compare/main...$COMMIT" \
+  | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(JSON.parse(d).status||"")}catch{}})')"
+case "$EST" in behind|identical) ;; *) resultado 0 "El commit $COMMIT no está en la rama main (GitHub dice: ${EST:-sin respuesta})"; exit 0 ;; esac
+TMP="$(mktemp -d)"
+if ! curl -fsSL -m 60 -o "$TMP/install-agentes.sh" "https://raw.githubusercontent.com/$REPO/$COMMIT/server/install-agentes.sh"; then
+  resultado 0 "No se pudo descargar install-agentes.sh de $COMMIT"; rm -rf "$TMP"; exit 0
+fi
+if bash "$TMP/install-agentes.sh" "$COMMIT" </dev/null >"$LOG" 2>&1; then
+  resultado 1 "Motor de agentes actualizado a $COMMIT"
+else
+  resultado 0 "La instalación de $COMMIT falló: el motor anterior sigue funcionando si no llegó a reiniciarse (mira el log)"
+fi
+rm -rf "$TMP"

@@ -1,0 +1,9 @@
+[Unit]
+Description=Orozco Import - peticiones de actualización del motor desde el conector MCP
+
+[Path]
+PathExists=/var/lib/orozco-mcp/actualizar/peticion.json
+Unit=orozco-actualizar.service
+
+[Install]
+WantedBy=multi-user.target
