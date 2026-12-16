@@ -17,7 +17,7 @@
 
   <url>
     <loc>https://orozcoimport.es/guias/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -31,7 +31,7 @@
 
   <url>
     <loc>https://orozcoimport.es/guias/cuanto-cuesta-traer-coche-alemania/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -39,7 +39,7 @@
 
   <url>
     <loc>https://orozcoimport.es/guias/pasos-importar-coche-alemania/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -47,6 +47,13 @@
   <url>
     <loc>https://orozcoimport.es/bmw/</loc>
     <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://orozcoimport.es/guias/modelo-576/</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
