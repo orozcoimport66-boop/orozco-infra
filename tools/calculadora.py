@@ -59,7 +59,7 @@ FAQ = [
     ('¿Qué dato de CO₂ tengo que usar?',
      'El que figura en el certificado de conformidad europeo (COC) o en la ficha técnica del coche. Para los coches homologados con el ciclo WLTP, el dato WLTP, que suele ser más alto que el antiguo NEDC. Si no lo tienes, la calculadora aplica el tipo máximo para que no te lleves sorpresas.'),
     ('¿Cómo y cuándo se paga?',
-     'Con el <strong>modelo 576</strong> de la Agencia Tributaria, antes de matricular el coche en la DGT, porque la DGT pide el justificante. Si el coche está exento, se presenta el modelo 06. Cuando traemos un coche, lo coordinamos nosotros como parte del servicio.'),
+     'Con el <a href="/guias/modelo-576/">modelo 576</a> de la Agencia Tributaria, antes de matricular el coche en la DGT, porque la DGT pide el justificante. Si el coche está exento, se presenta el modelo 06. Cuando traemos un coche, lo coordinamos nosotros como parte del servicio.'),
     ('¿Qué es el valor fiscal de un coche?',
      f'Es el valor que fija Hacienda para cada modelo y versión en su orden anual de precios medios ({ORDEN}), multiplicado por un porcentaje según los años de uso. Es el mismo valor que se usa para el impuesto de transmisiones cuando compras un coche usado a un particular en España.'),
     ('¿Cuánto cuesta traer un coche de Alemania en total?',
@@ -233,7 +233,7 @@ def secciones():
     <h3>Las tablas de Hacienda</h3>
     <p>Cada año Hacienda publica en el BOE una orden con el precio medio de venta de cada modelo y versión de coche: este año es la {ORDEN}. La calculadora busca tu versión en esas tablas por marca, año y modelo. Es el mismo valor fiscal que se usa para el impuesto de transmisiones cuando compras un coche usado a un particular en España.</p>
     <h3>El modelo 576</h3>
-    <p>El impuesto se declara y se paga con el modelo 576 de la Agencia Tributaria, antes de matricular el coche, porque la DGT pide el justificante para darle la matrícula española. Si el coche está exento (por ejemplo, por familia numerosa o discapacidad), se presenta el modelo 06.</p>
+    <p>El impuesto se declara y se paga con el modelo 576 de la Agencia Tributaria, antes de matricular el coche, porque la DGT pide el justificante para darle la matrícula española. Si el coche está exento (por ejemplo, por familia numerosa o discapacidad), se presenta el modelo 06. Qué datos pide, cómo se rellena y un 576 real de un cliente, en la guía <a href="/guias/modelo-576/">modelo 576 paso a paso</a>.</p>
     <p>Cuando traemos un coche de Alemania, el impuesto, la ITV y la matrícula los coordinamos nosotros como parte del servicio: los trámites oficiales los realizan el organismo o la empresa autorizada correspondiente, y tú no tienes que ir a ningún sitio. Lo que pagas y todo lo demás lo tienes en la guía <a href="/guias/cuanto-cuesta-traer-coche-alemania/">cuánto cuesta traer un coche de Alemania</a>.</p>
   </div>
 </section>
