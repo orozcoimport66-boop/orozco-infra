@@ -25,8 +25,8 @@ URL = f'{DOM}/{SLUG}/'
 LANZAR = '--lanzar' in sys.argv
 e = lambda s: html.escape(s, quote=True)
 
-TITLE = 'Calculadora del impuesto de matriculación (2026) | Orozco Import'
-DESC = 'Calcula gratis el impuesto de matriculación de un coche usado importado con las tablas oficiales de Hacienda 2026: valor fiscal, depreciación y tipo por CO₂.'
+TITLE = 'Calcular el impuesto de matriculación: calculadora 2026 gratis'
+DESC = 'Calcula el impuesto de matriculación de tu coche importado en un minuto, con las tablas de Hacienda 2026: valor fiscal, CO₂ y comunidad. Sin dejar tus datos.'
 
 ORDEN = 'Orden HAC/1501/2025'
 BOE = 'BOE-A-2025-26357'
@@ -55,11 +55,15 @@ FAQ = [
     ('¿Hay que pagarlo en un coche usado traído de otro país?',
      'Sí. Lo paga cualquier coche que se matricula por primera vez en España, aunque ya haya circulado en Alemania o en otro país. La diferencia con un coche nuevo es la base: en uno usado se calcula sobre el valor fiscal de las tablas de Hacienda, con la depreciación por años de uso.'),
     ('¿Qué coches no pagan impuesto de matriculación?',
-     'Los que emiten 120 g/km de CO₂ o menos tributan al 0 %: la mayoría de eléctricos, muchos híbridos enchufables y bastantes coches pequeños. Además hay exenciones, por ejemplo para familias numerosas o personas con discapacidad, con sus requisitos.'),
+     'Los que emiten 120 g/km de CO₂ o menos tributan al 0 %: la mayoría de eléctricos, muchos híbridos enchufables y bastantes coches pequeños. También están exentos los coches matriculados a nombre de personas con discapacidad para su uso exclusivo, con sus requisitos y si Hacienda lo reconoce antes (modelo 05).'),
+    ('¿Cuánto paga de impuesto de matriculación una familia numerosa?',
+     'La mitad: Hacienda reduce un <strong>50 % la base imponible</strong>. El coche tiene que tener entre 5 y 9 plazas, ir a nombre del padre, de la madre o de los dos, y ser para uso exclusivo de la familia. Además, tienen que haber pasado cuatro años desde el último coche con esta reducción y no puedes venderlo en los cuatro siguientes. Se pide antes de matricular, con el modelo 05. La calculadora no aplica esta reducción: divide el resultado entre dos.'),
     ('¿Qué dato de CO₂ tengo que usar?',
      'El que figura en el certificado de conformidad europeo (COC) o en la ficha técnica del coche. Para los coches homologados con el ciclo WLTP, el dato WLTP, que suele ser más alto que el antiguo NEDC. Si no lo tienes, la calculadora aplica el tipo máximo para que no te lleves sorpresas.'),
-    ('¿Cómo y cuándo se paga?',
-     'Con el <a href="/guias/modelo-576/">modelo 576</a> de la Agencia Tributaria, antes de matricular el coche en la DGT, porque la DGT pide el justificante. Si el coche está exento, se presenta el modelo 06. Cuando traemos un coche, lo coordinamos nosotros como parte del servicio.'),
+    ('¿Cuánto cuesta matricular un coche importado en España?',
+     'Al impuesto de matriculación hay que sumarle la ITV (unos 150 €), la tasa de la DGT (99,77 € en 2026), las placas y el impuesto de circulación de tu ayuntamiento, que va de 0 € a unos 300 € según el municipio, la potencia fiscal y la época del año.'),
+    ('¿Cómo y cuándo se paga el impuesto de matriculación?',
+     'Con el <a href="/guias/modelo-576/">modelo 576</a> de la Agencia Tributaria, antes de matricular el coche en la DGT, porque la DGT pide el justificante. Si tu caso está exento o tiene reducción, se usa el modelo 05 o el 06, según el motivo. Cuando traemos un coche, lo coordinamos nosotros como parte del servicio.'),
     ('¿Qué es el valor fiscal de un coche?',
      f'Es el valor que fija Hacienda para cada modelo y versión en su orden anual de precios medios ({ORDEN}), multiplicado por un porcentaje según los años de uso. Es el mismo valor que se usa para el impuesto de transmisiones cuando compras un coche usado a un particular en España.'),
     ('¿Cuánto cuesta traer un coche de Alemania en total?',
@@ -168,8 +172,8 @@ def secciones():
 <section class="oi-info" id="como-se-calcula">
   <div class="oi-info__in oi-reveal">
     <p class="oi-eyebrow">Cómo se calcula</p>
-    <h2 class="oi-display">El impuesto no se calcula sobre lo que pagas.<br><em>Se calcula sobre el valor fiscal.</em></h2>
-    <p>En un coche usado que viene de otro país, Hacienda no mira la factura: usa su propio valor para cada modelo y versión, le aplica la depreciación por años y, sobre eso, el tipo que toca según las emisiones. Son tres pasos.</p>
+    <h2 class="oi-display">Cómo calcular el impuesto de matriculación<br><em>de un coche importado.</em></h2>
+    <p>El impuesto no se calcula sobre lo que pagas por el coche, sino sobre su valor fiscal. En un coche usado que viene de otro país, Hacienda no mira la factura: usa su propio valor para cada modelo y versión, le aplica la depreciación por años y, sobre eso, el tipo que toca según las emisiones. Son tres pasos.</p>
     <ol class="oi-pasos">
       <li><b>Precio de tablas</b><span>El valor de ese modelo y versión como si fuera nuevo, según las tablas oficiales de Hacienda de este año ({ORDEN}).</span></li>
       <li><b>Depreciación por años de uso</b><span>Se multiplica por un porcentaje que baja con la edad del coche: del 100 % el primer año al 10 % a partir de los 12 años.</span></li>
@@ -200,7 +204,7 @@ def secciones():
 <section class="oi-info oi-info--paper" id="tipos">
   <div class="oi-info__in oi-reveal">
     <p class="oi-eyebrow">Tipos 2026</p>
-    <h2 class="oi-display">Lo que pagas según el CO₂<br><em>y dónde lo matriculas.</em></h2>
+    <h2 class="oi-display">Tramos del impuesto de matriculación<br><em>según el CO₂ y tu comunidad.</em></h2>
     <p>Las comunidades pueden subir el tipo del tramo más alto. Estos son los de 2026 para turismos, según las emisiones de CO₂ homologadas:</p>
     <div class="oi-tabla-w">
       <table class="oi-tabla">
@@ -229,11 +233,11 @@ def secciones():
 <section class="oi-info" id="valor-fiscal">
   <div class="oi-info__in oi-reveal">
     <p class="oi-eyebrow">Valor fiscal y modelo 576</p>
-    <h2 class="oi-display">De dónde sale el valor fiscal<br><em>y cómo se paga el impuesto.</em></h2>
+    <h2 class="oi-display">De dónde sale el valor fiscal<br><em>y cómo se paga el impuesto de matriculación.</em></h2>
     <h3>Las tablas de Hacienda</h3>
     <p>Cada año Hacienda publica en el BOE una orden con el precio medio de venta de cada modelo y versión de coche: este año es la {ORDEN}. La calculadora busca tu versión en esas tablas por marca, año y modelo. Es el mismo valor fiscal que se usa para el impuesto de transmisiones cuando compras un coche usado a un particular en España.</p>
     <h3>El modelo 576</h3>
-    <p>El impuesto se declara y se paga con el modelo 576 de la Agencia Tributaria, antes de matricular el coche, porque la DGT pide el justificante para darle la matrícula española. Si el coche está exento (por ejemplo, por familia numerosa o discapacidad), se presenta el modelo 06. Qué datos pide, cómo se rellena y un 576 real de un cliente, en la guía <a href="/guias/modelo-576/">modelo 576 paso a paso</a>.</p>
+    <p>El impuesto se declara y se paga con el modelo 576 de la Agencia Tributaria, antes de matricular el coche, porque la DGT pide el justificante para darle la matrícula española. Las familias numerosas (reducción del 50 % de la base) y las personas con discapacidad (exención) tienen que pedirlo antes con el modelo 05. Otras exenciones, como algunos traslados de residencia, se declaran con el modelo 06. Qué datos pide, cómo se rellena y un 576 real de un cliente, en la guía <a href="/guias/modelo-576/">modelo 576 paso a paso</a>.</p>
     <p>Cuando traemos un coche de Alemania, el impuesto, la ITV y la matrícula los coordinamos nosotros como parte del servicio: los trámites oficiales los realizan el organismo o la empresa autorizada correspondiente, y tú no tienes que ir a ningún sitio. Lo que pagas y todo lo demás lo tienes en la guía <a href="/guias/cuanto-cuesta-traer-coche-alemania/">cuánto cuesta traer un coche de Alemania</a>.</p>
   </div>
 </section>
@@ -268,7 +272,7 @@ def main():
     h = re.sub(r'<meta property="og:description" content="[^"]*" />', f'<meta property="og:description" content="{e(DESC)}" />', h)
     h = uno(h, 'content="https://orozcoimport.es/og/home.jpg"', f'content="{DOM}/og/calculadora.jpg"')
     h = uno(h, '<meta property="og:url" content="https://orozcoimport.es/" />',
-            f'<meta property="og:url" content="{URL}" />\n  <meta property="og:site_name" content="Orozco Import" />\n  <meta property="og:locale" content="es_ES" />\n  <meta name="twitter:card" content="summary_large_image" />')
+            f'<meta property="og:url" content="{URL}" />')
     h = re.sub(r'<title>[^<]*</title>', f'<title>{e(TITLE)}</title>', h)
     a = h.find('  <!-- Schema.org LocalBusiness -->'); z = h.find('  <link rel="preload"')
     if a < 0 or z < a:
@@ -292,7 +296,7 @@ def main():
     if a < 0 or z < 0:
         raise SystemExit('No encuentro la columna del abanico en el hero de la home')
     calc = ('<div class="oi-hero__fan-col oi-calc-col">\n        <div class="calc" id="calcula">\n'
-            '          <h2>Calcula tu impuesto</h2>\n          <p>Con las tablas oficiales de 2026. Si no encuentras tu versión, puedes poner el precio a mano.</p>\n'
+            '          <h2>Calcula tu impuesto de matriculación</h2>\n          <p>Con las tablas oficiales de 2026. Si no encuentras tu versión, puedes poner el precio a mano.</p>\n'
             '          <div data-calc-iedmt></div>\n        </div>\n      ')
     hero = hero[:a] + calc + hero[z:]
     a, z = entre(hero, '    <div class="oi-hero__brands">', '      </div>\n    </div>\n')
