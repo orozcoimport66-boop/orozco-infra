@@ -17,7 +17,7 @@ HTML = f'''<div class="oi-film oi-reveal" id="oi-film" data-fin="{FIN}">
       <div class="oi-film__marco">
         <video playsinline preload="none" width="1600" height="900" aria-label="Vídeo narrado: cómo traemos tu coche de Alemania, del primer mensaje a tu puerta"><track kind="captions" srclang="es" label="Español" src="/video/proceso.vtt" default></video>
         <button type="button" class="oi-film__play" aria-label="Ver el vídeo del proceso, dura {DUR} y tiene sonido">
-          <picture><source media="(max-width: 700px)" srcset="/video/proceso-movil.webp" width="900" height="1124"><img src="/video/proceso-ancho.webp" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture>
+          <picture><source media="(max-width: 700px)" srcset="/video/proceso-movil.webp?v=2" width="900" height="1124"><img src="/video/proceso-ancho.webp?v=2" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture>
           <span class="oi-film__cta"><span class="oi-film__ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><b>Mira cómo trabajamos</b><small>{DUR} · con sonido</small></span></span>
         </button>
       </div>
@@ -31,7 +31,7 @@ HTML = f'''<div class="oi-film oi-reveal" id="oi-film" data-fin="{FIN}">
       var F=document.getElementById('oi-film'),v=F.querySelector('video'),b=F.querySelector('.oi-film__play'),B=[].slice.call(F.querySelectorAll('[data-t]')),T=B.map(function(x){{return +x.dataset.t}}).concat(+F.dataset.fin),listo=false,hito={{}};
       function mide(e){{if(hito[e])return;hito[e]=1;(window.dataLayer=window.dataLayer||[]).push({{event:e}});}}
       function abre(t){{
-        if(!listo){{listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4':'/video/proceso-ancho.mp4';v.controls=true;F.classList.add('es-vivo');mide('video_proceso_play');}}
+        if(!listo){{listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4?v=2':'/video/proceso-ancho.mp4?v=2';v.controls=true;F.classList.add('es-vivo');mide('video_proceso_play');}}
         if(t!=null){{if(v.readyState)v.currentTime=t;else v.addEventListener('loadedmetadata',function(){{v.currentTime=t}},{{once:true}});}}
         var p=v.play();if(p)p.catch(function(){{}});v.focus({{preventScroll:true}});
       }}
