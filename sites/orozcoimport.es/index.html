@@ -537,48 +537,39 @@
       </h2>
     </header>
 
-    <ol class="oi-proc2__list">
-        <li class="oi-proc2__item oi-reveal">
-          <span class="oi-proc2__node oi-num" aria-hidden="true">01</span>
-          <div class="oi-proc2__card">
-            <span class="oi-proc2__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
-            <div class="oi-proc2__body">
-              <h3 class="oi-proc2__title oi-display">Empezamos por ti</h3>
-              <p class="oi-proc2__text">Analizamos tu caso y te mostramos opciones reales del mercado alemán adaptadas a ti. Gratis.</p>
-            </div>
-          </div>
-        </li>
-        <li class="oi-proc2__item oi-reveal">
-          <span class="oi-proc2__node oi-num" aria-hidden="true">02</span>
-          <div class="oi-proc2__card">
-            <span class="oi-proc2__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
-            <div class="oi-proc2__body">
-              <h3 class="oi-proc2__title oi-display">Sin fallos ocultos</h3>
-              <p class="oi-proc2__text">Inspeccionamos físicamente. Si no cumple, no te lo ofrecemos.</p>
-            </div>
-          </div>
-        </li>
-        <li class="oi-proc2__item oi-reveal">
-          <span class="oi-proc2__node oi-num" aria-hidden="true">03</span>
-          <div class="oi-proc2__card">
-            <span class="oi-proc2__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
-            <div class="oi-proc2__body">
-              <h3 class="oi-proc2__title oi-display">Pagas directamente al vendedor</h3>
-              <p class="oi-proc2__text">Negociamos el precio por ti. Tu dinero va siempre al vendedor, nunca a nosotros.</p>
-            </div>
-          </div>
-        </li>
-        <li class="oi-proc2__item oi-reveal">
-          <span class="oi-proc2__node oi-num" aria-hidden="true">04</span>
-          <div class="oi-proc2__card">
-            <span class="oi-proc2__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
-            <div class="oi-proc2__body">
-              <h3 class="oi-proc2__title oi-display">Entrega en la puerta de tu casa</h3>
-              <p class="oi-proc2__text">Te lo llevamos en camión asegurado a todo riesgo y te lo dejamos en tu puerta.</p>
-            </div>
-          </div>
-        </li>
-    </ol>
+    <div class="oi-film oi-reveal" id="oi-film" data-fin="26.0">
+      <div class="oi-film__marco">
+        <video muted playsinline loop preload="none" width="1600" height="900" aria-label="Vídeo: los cuatro pasos para traer tu coche de Alemania, de la búsqueda a la entrega en tu casa"></video>
+        <picture><source media="(max-width: 700px)" srcset="/video/proceso-movil.webp" width="900" height="1125"><img src="/video/proceso-ancho.webp" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture>
+        <button type="button" class="oi-film__pausa" aria-label="Pausar el vídeo"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M7 5h4v14H7zM13 5h4v14h-4z"/><path class="r" d="M8 5v14l11-7z"/></svg></button>
+      </div>
+      <ol class="oi-film__steps">
+      <li class="oi-film__step"><button type="button" data-t="2.3" aria-label="Ver el paso 1: Empezamos por ti"><span class="oi-film__bar" aria-hidden="true"><i></i></span><span class="oi-film__n oi-num" aria-hidden="true">01</span></button>
+        <h3 class="oi-film__h oi-display">Empezamos por ti</h3><p class="oi-film__p">Analizamos tu caso y te mostramos opciones reales del mercado alemán adaptadas a ti. Gratis.</p></li>
+      <li class="oi-film__step"><button type="button" data-t="7.2" aria-label="Ver el paso 2: Sin fallos ocultos"><span class="oi-film__bar" aria-hidden="true"><i></i></span><span class="oi-film__n oi-num" aria-hidden="true">02</span></button>
+        <h3 class="oi-film__h oi-display">Sin fallos ocultos</h3><p class="oi-film__p">Inspeccionamos físicamente. Si no cumple, no te lo ofrecemos.</p></li>
+      <li class="oi-film__step"><button type="button" data-t="14.3" aria-label="Ver el paso 3: Pagas directamente al vendedor"><span class="oi-film__bar" aria-hidden="true"><i></i></span><span class="oi-film__n oi-num" aria-hidden="true">03</span></button>
+        <h3 class="oi-film__h oi-display">Pagas directamente al vendedor</h3><p class="oi-film__p">Negociamos el precio por ti. Tu dinero va siempre al vendedor, nunca a nosotros.</p></li>
+      <li class="oi-film__step"><button type="button" data-t="18.6" aria-label="Ver el paso 4: Entrega en la puerta de tu casa"><span class="oi-film__bar" aria-hidden="true"><i></i></span><span class="oi-film__n oi-num" aria-hidden="true">04</span></button>
+        <h3 class="oi-film__h oi-display">Entrega en la puerta de tu casa</h3><p class="oi-film__p">Te lo llevamos en camión asegurado a todo riesgo y te lo dejamos en tu puerta.</p></li>
+      </ol>
+      <p class="oi-film__cred">Recreación 3D del proceso. Modelo del coche: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" rel="noopener nofollow" target="_blank">Car Concept</a>, Eric Chadwick / DGG (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener nofollow" target="_blank">CC BY 4.0</a>), modificado.</p>
+    </div>
+    <script>
+    (function(){
+      var F=document.getElementById('oi-film'),v=F.querySelector('video'),b=F.querySelector('.oi-film__pausa'),B=[].slice.call(F.querySelectorAll('[data-t]')),T=B.map(function(x){return +x.dataset.t}).concat(+F.dataset.fin);
+      var calma=matchMedia('(prefers-reduced-motion: reduce)').matches,parado=calma,cargado=false;
+      function carga(){if(cargado)return;cargado=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4':'/video/proceso-ancho.mp4';}
+      function play(){carga();var p=v.play();if(p)p.catch(function(){pinta()});}
+      function pinta(){F.classList.toggle('es-pausa',v.paused);b.setAttribute('aria-label',v.paused?'Reproducir el vídeo':'Pausar el vídeo');}
+      v.addEventListener('playing',function(){F.classList.add('es-vivo');pinta()});v.addEventListener('pause',pinta);
+      b.addEventListener('click',function(){if(v.paused){parado=false;play()}else{parado=true;v.pause()}});
+      B.forEach(function(x){x.parentNode.addEventListener('click',function(){parado=false;carga();var t=+x.dataset.t;if(v.readyState)v.currentTime=t;else v.addEventListener('loadedmetadata',function(){v.currentTime=t},{once:true});play();})});
+      (function paso(){var t=v.currentTime||0;B.forEach(function(x,i){var k=Math.max(0,Math.min(1,(t-T[i])/(T[i+1]-T[i])));x.querySelector('i').style.transform='scaleX('+k+')';x.parentNode.classList.toggle('es-act',t>=T[i]&&t<T[i+1]);});requestAnimationFrame(paso)})();
+      if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting){if(!parado)play()}else if(!v.paused)v.pause();},{threshold:.35}).observe(F.querySelector('.oi-film__marco'));}else if(!calma)play();
+      pinta();
+    })();
+    </script>
 
     <p class="oi-proc2__notice oi-reveal">
       <span class="oi-proc2__notice-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
@@ -1883,6 +1874,33 @@
   .oi-services { padding: 72px 20px; }
   .oi-services__card { padding: 28px 24px; }
 }
+
+
+/* Vídeo 3D del proceso (tools/video_proceso.py) */
+.oi-film { max-width: 1120px; margin: 0 auto; }
+.oi-film__marco { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #080D1B; box-shadow: 0 40px 80px -36px rgba(15,23,42,.55), 0 0 0 1px rgba(15,23,42,.08); }
+.oi-film__marco video, .oi-film__marco img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.oi-film__marco img { transition: opacity .5s; }
+.oi-film.es-vivo .oi-film__marco img { opacity: 0; pointer-events: none; }
+.oi-film__pausa { position: absolute; right: 16px; bottom: 16px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(15,23,42,.6); color: #fff; display: grid; place-items: center; cursor: pointer; transition: background .2s; }
+.oi-film__pausa:hover { background: #2563EB; }
+.oi-film__pausa .r, .oi-film.es-pausa .oi-film__pausa .p { display: none; }
+.oi-film.es-pausa .oi-film__pausa .r { display: block; }
+.oi-film__steps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.oi-film__step { cursor: pointer; }
+.oi-film__step button { display: block; width: 100%; padding: 8px 0 0; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; }
+.oi-film__bar { display: block; height: 3px; border-radius: 3px; background: #D5DDEA; overflow: hidden; }
+.oi-film__bar i { display: block; height: 100%; background: #2563EB; transform: scaleX(0); transform-origin: 0 50%; }
+.oi-film__n { display: block; margin-top: 14px; font-size: .8125rem; color: #64748B; }
+.oi-film__h { font-size: 1.0625rem; line-height: 1.3; margin: 6px 0 6px; transition: color .25s; }
+.oi-film__p { font-size: .9375rem; line-height: 1.55; color: var(--oi-text-mute); margin: 0; }
+.oi-film__cred { margin: 24px 0 0; font-size: .75rem; line-height: 1.5; color: #64748B; }
+.oi-film__cred a { color: inherit; }
+.oi-film__step.es-act .oi-film__h, .oi-film__step.es-act .oi-film__n, .oi-film__step:hover .oi-film__h { color: #2563EB; }
+.oi-film__step button:focus-visible, .oi-film__pausa:focus-visible { outline: 3px solid #60A5FA; outline-offset: 4px; border-radius: 6px; }
+@media (max-width: 900px) { .oi-film__steps { grid-template-columns: repeat(2, 1fr); gap: 24px 20px; } }
+@media (max-width: 700px) { .oi-film__marco { aspect-ratio: 4 / 5; border-radius: 16px; } }
+@media (max-width: 380px) { .oi-film__steps { grid-template-columns: 1fr; } }
 
 /* PROCESO */
 .oi-process {
