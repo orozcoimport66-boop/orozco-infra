@@ -653,8 +653,18 @@
         for(var i=0;i<N.length;i++)if(t>=T[i]&&t<T[i+1]){cap[i]=cap[i]||{};cap[i][s]=1;if(Object.keys(cap[i]).length>=3)mide('video_capitulo',null,N[i]);}
       }
       v.addEventListener('ended',function(){if(n/v.duration>=.9)mide('video_complete',100);});
+      var mq=matchMedia('(max-width: 700px)');
+      function fuente(){return mq.matches?'/video/proceso-movil.mp4?v=3':'/video/proceso-ancho.mp4?v=3'}
+      /* Al girar el móvil o cambiar el ancho: pasa al otro formato en el mismo segundo */
+      var pend=null;
+      function cambia(){
+        if(!listo)return;if(!pend){pend={t:v.currentTime,sigue:!v.paused&&!v.ended};}
+        v.preload='auto';v.src=fuente();v.load();
+      }
+      v.addEventListener('loadedmetadata',function(){if(!pend)return;var q=pend;pend=null;v.currentTime=q.t;if(q.sigue){var p=v.play();if(p)p.catch(function(){});}});
+      if(mq.addEventListener)mq.addEventListener('change',cambia);else mq.addListener(cambia);
       function abre(t){
-        if(!listo){listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4?v=3':'/video/proceso-ancho.mp4?v=3';v.controls=true;F.classList.add('es-vivo');mide('video_start',0);}
+        if(!listo){listo=true;v.src=fuente();v.controls=true;F.classList.add('es-vivo');mide('video_start',0);}
         if(t!=null){if(v.readyState)v.currentTime=t;else v.addEventListener('loadedmetadata',function(){v.currentTime=t},{once:true});}
         var p=v.play();if(p)p.catch(function(){});v.focus({preventScroll:true});
       }
