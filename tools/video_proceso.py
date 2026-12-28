@@ -7,17 +7,17 @@ P = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 's
 CAP = [(13.95, 'Nos cuentas qué buscas', 'Para qué quieres el coche, cuál te gusta y cuánto te quieres gastar con todo incluido.'),
        (24.95, 'Te aconsejamos de verdad', 'Te enseñamos unidades con lo bueno y lo malo. Si una no te conviene, te lo decimos.'),
        (41.5, 'Pasa tres filtros', 'El anuncio con lupa, los papeles y una revisión en persona en Alemania.'),
-       (72.0, 'Lo ves todo y decides', 'Recibes el informe con fotos, vídeos y la opinión del revisor. Si algo no te cuadra, no se compra.'),
-       (88.15, 'Viaja asegurado', 'En camión y a todo riesgo. Coordinamos la ITV y la matriculación.'),
-       (99.25, 'Llega a tu puerta', 'El coche que querías, sabiendo lo que has comprado.')]
-FIN, DUR = 106.1, '1:52'
+       (72.0, 'Decides y pagas al vendedor', 'Ves el informe completo. Si algo no te cuadra, no se compra. Si te convence, pagas el coche directamente al vendedor.'),
+       (94.43, 'Viaja asegurado', 'En camión y a todo riesgo. Coordinamos la ITV y la matriculación.'),
+       (104.98, 'Llega a tu puerta', 'El coche que querías, sabiendo lo que has comprado.')]
+FIN, DUR = 111.83, '1:58'
 caps = '\n'.join(f'''      <li class="oi-film__step"><button type="button" data-t="{t}" aria-label="Ver el capítulo {i}: {h}"><span class="oi-film__bar" aria-hidden="true"><i></i></span><span class="oi-film__n oi-num" aria-hidden="true">0{i}</span></button>
         <h3 class="oi-film__h oi-display">{h}</h3><p class="oi-film__p">{p}</p></li>''' for i, (t, h, p) in enumerate(CAP, 1))
 HTML = f'''<div class="oi-film oi-reveal" id="oi-film" data-fin="{FIN}">
       <div class="oi-film__marco">
-        <video playsinline preload="none" width="1600" height="900" aria-label="Vídeo narrado: cómo traemos tu coche de Alemania, del primer mensaje a tu puerta"><track kind="captions" srclang="es" label="Español" src="/video/proceso.vtt" default></video>
+        <video playsinline preload="none" width="1600" height="900" aria-label="Vídeo narrado: cómo traemos tu coche de Alemania, del primer mensaje a tu puerta"><track kind="captions" srclang="es" label="Español" src="/video/proceso.vtt?v=3" default></video>
         <button type="button" class="oi-film__play" aria-label="Ver el vídeo del proceso, dura {DUR} y tiene sonido">
-          <picture><source media="(max-width: 700px)" srcset="/video/proceso-movil.webp?v=2" width="900" height="1124"><img src="/video/proceso-ancho.webp?v=2" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture>
+          <picture><source media="(max-width: 700px)" srcset="/video/proceso-movil.webp?v=3" width="900" height="1124"><img src="/video/proceso-ancho.webp?v=3" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture>
           <span class="oi-film__cta"><span class="oi-film__ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><b>Mira cómo trabajamos</b><small>{DUR} · con sonido</small></span></span>
         </button>
       </div>
@@ -31,7 +31,7 @@ HTML = f'''<div class="oi-film oi-reveal" id="oi-film" data-fin="{FIN}">
       var F=document.getElementById('oi-film'),v=F.querySelector('video'),b=F.querySelector('.oi-film__play'),B=[].slice.call(F.querySelectorAll('[data-t]')),T=B.map(function(x){{return +x.dataset.t}}).concat(+F.dataset.fin),listo=false,hito={{}};
       function mide(e){{if(hito[e])return;hito[e]=1;(window.dataLayer=window.dataLayer||[]).push({{event:e}});}}
       function abre(t){{
-        if(!listo){{listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4?v=2':'/video/proceso-ancho.mp4?v=2';v.controls=true;F.classList.add('es-vivo');mide('video_proceso_play');}}
+        if(!listo){{listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4?v=3':'/video/proceso-ancho.mp4?v=3';v.controls=true;F.classList.add('es-vivo');mide('video_proceso_play');}}
         if(t!=null){{if(v.readyState)v.currentTime=t;else v.addEventListener('loadedmetadata',function(){{v.currentTime=t}},{{once:true}});}}
         var p=v.play();if(p)p.catch(function(){{}});v.focus({{preventScroll:true}});
       }}
