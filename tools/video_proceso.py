@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Cambia la lista de 4 pasos de «Lo que pasa cuando nos escribes» de la home por el vídeo 3D narrado (v2: se abre con play y sonido, subtítulos y capítulos).
-Uso: python3 tools/video_proceso.py   (edita sites/orozcoimport.es/index.html, una sola vez)
+Uso: python3 tools/video_proceso.py   la home | python3 tools/video_proceso.py bmw golf-gti mercedes audi   esas páginas (si ya lo tienen, lo actualiza)
+Medición: dataLayer oi_video (video_evento, video_percent, video_capitulo), que GTM manda a GA4.
 Vídeos y carátulas: sites/orozcoimport.es/video/proceso-{ancho,movil}.{mp4,webp} y proceso.vtt"""
 import os
-P = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sites', 'orozcoimport.es', 'index.html')
+RAIZ_WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sites', 'orozcoimport.es')
 CAP = [(13.95, 'Nos cuentas qué buscas', 'Para qué quieres el coche, cuál te gusta y cuánto te quieres gastar con todo incluido.'),
        (24.95, 'Te aconsejamos de verdad', 'Te enseñamos unidades con lo bueno y lo malo. Si una no te conviene, te lo decimos.'),
        (41.5, 'Pasa tres filtros', 'El anuncio con lupa, los papeles y una revisión en persona en Alemania.'),
@@ -28,16 +29,23 @@ HTML = f'''<div class="oi-film oi-reveal" id="oi-film" data-fin="{FIN}">
     </div>
     <script>
     (function(){{
-      var F=document.getElementById('oi-film'),v=F.querySelector('video'),b=F.querySelector('.oi-film__play'),B=[].slice.call(F.querySelectorAll('[data-t]')),T=B.map(function(x){{return +x.dataset.t}}).concat(+F.dataset.fin),listo=false,hito={{}};
-      function mide(e){{if(hito[e])return;hito[e]=1;(window.dataLayer=window.dataLayer||[]).push({{event:e}});}}
+      var F=document.getElementById('oi-film'),v=F.querySelector('video'),b=F.querySelector('.oi-film__play'),B=[].slice.call(F.querySelectorAll('[data-t]')),T=B.map(function(x){{return +x.dataset.t}}).concat(+F.dataset.fin),listo=false,hito={{}},visto={{}},n=0,ant=-1,cap={{}},N=B.map(function(x,i){{return (i+1)+' '+x.parentNode.querySelector('h3').textContent}});
+      /* Medición (GTM: evento oi_video). El % son segundos distintos vistos de verdad, no hasta dónde se salta. */
+      function mide(e,pc,c){{var k=e+(pc||'')+(c||'');if(hito[k])return;hito[k]=1;(window.dataLayer=window.dataLayer||[]).push({{event:'oi_video',video_evento:e,video_title:'Proceso',video_percent:pc==null?undefined:pc,video_capitulo:c||undefined}});}}
+      function cuenta(t,d){{
+        var s=Math.floor(t),salto=ant<0||t<ant||t-ant>1.5;ant=t;if(salto||v.seeking)return;
+        if(!visto[s]){{visto[s]=1;n++;[10,25,50,75,90].forEach(function(q){{if(n/d*100>=q)mide('video_progress',q);}});}}
+        for(var i=0;i<N.length;i++)if(t>=T[i]&&t<T[i+1]){{cap[i]=cap[i]||{{}};cap[i][s]=1;if(Object.keys(cap[i]).length>=3)mide('video_capitulo',null,N[i]);}}
+      }}
+      v.addEventListener('ended',function(){{if(n/v.duration>=.9)mide('video_complete',100);}});
       function abre(t){{
-        if(!listo){{listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4?v=3':'/video/proceso-ancho.mp4?v=3';v.controls=true;F.classList.add('es-vivo');mide('video_proceso_play');}}
+        if(!listo){{listo=true;v.src=matchMedia('(max-width: 700px)').matches?'/video/proceso-movil.mp4?v=3':'/video/proceso-ancho.mp4?v=3';v.controls=true;F.classList.add('es-vivo');mide('video_start',0);}}
         if(t!=null){{if(v.readyState)v.currentTime=t;else v.addEventListener('loadedmetadata',function(){{v.currentTime=t}},{{once:true}});}}
         var p=v.play();if(p)p.catch(function(){{}});v.focus({{preventScroll:true}});
       }}
       b.addEventListener('click',function(){{abre()}});
       B.forEach(function(x){{x.parentNode.addEventListener('click',function(){{abre(+x.dataset.t);var r=F.getBoundingClientRect();if(r.top<0)F.scrollIntoView({{behavior:'smooth',block:'start'}});}})}});
-      v.addEventListener('timeupdate',function(){{var t=v.currentTime;B.forEach(function(x,i){{x.querySelector('i').style.transform='scaleX('+Math.max(0,Math.min(1,(t-T[i])/(T[i+1]-T[i])))+')';x.parentNode.classList.toggle('es-act',t>=T[i]&&t<T[i+1]);}});if(v.duration){{if(t>v.duration*.5)mide('video_proceso_50');if(t>v.duration*.93)mide('video_proceso_fin');}}}});
+      v.addEventListener('timeupdate',function(){{var t=v.currentTime;B.forEach(function(x,i){{x.querySelector('i').style.transform='scaleX('+Math.max(0,Math.min(1,(t-T[i])/(T[i+1]-T[i])))+')';x.parentNode.classList.toggle('es-act',t>=T[i]&&t<T[i+1]);}});if(v.duration)cuenta(t,v.duration);}});
     }})();
     </script>'''
 CSS = '''
@@ -71,10 +79,19 @@ CSS = '''
 @media (max-width: 700px) { .oi-film__marco { aspect-ratio: 4 / 5; border-radius: 16px; } .oi-film__cta { left: 22px; bottom: 24px; gap: 14px; } .oi-film__ico { width: 68px; height: 68px; } .oi-film__cta b { font-size: 1.125rem; } }
 @media (max-width: 380px) { .oi-film__steps { grid-template-columns: 1fr; } }
 '''
-h = open(P, encoding='utf-8').read()
-if 'id="oi-film"' in h: raise SystemExit('Ya está puesto.')
-a = h.index('<ol class="oi-proc2__list">'); z = h.index('</ol>', a) + 5
-h = h[:a] + HTML + h[z:]
-m = '/* PROCESO */\n'; assert h.count(m) == 1
-h = h.replace(m, CSS + '\n' + m)
-open(P, 'w', encoding='utf-8').write(h); print('✓ vídeo puesto en la home')
+import re, sys
+M = '/* PROCESO */\n'
+for pag in sys.argv[1:] or ['']:   # '' = home; o bmw, golf-gti, mercedes, audi
+    P = os.path.join(RAIZ_WEB, pag, 'index.html')
+    h = open(P, encoding='utf-8').read()
+    if 'id="oi-film"' in h:   # ya lo tiene: se actualiza
+        a = h.index('<div class="oi-film oi-reveal" id="oi-film"'); z = h.index('</script>', a) + 9
+        h = h[:a] + HTML + h[z:]
+        a = h.index('\n/* Vídeo 3D del proceso (tools/video_proceso.py) */'); z = h.index(M, a)
+        h = h[:a] + CSS + '\n' + h[z:]
+    else:
+        a = h.index('<ol class="oi-proc2__list">'); z = h.index('</ol>', a) + 5
+        h = h[:a] + HTML + h[z:]
+        assert h.count(M) == 1
+        h = h.replace(M, CSS + '\n' + M)
+    open(P, 'w', encoding='utf-8').write(h); print('✓ vídeo en /' + (pag + '/' if pag else ''))
